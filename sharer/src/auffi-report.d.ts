@@ -14,7 +14,8 @@ interface AuffiReportResponse {
 interface AuffiReportTransport {
   preview(body: unknown): Promise<AuffiReportResponse>;
   send(body: unknown): Promise<AuffiReportResponse>;
-  saveFile(name: string, text: string): Promise<void>;
+  /** Resolves false when the user cancelled the save dialog. */
+  saveFile(name: string, text: string): Promise<boolean | void>;
   installId(): Promise<string>;
 }
 

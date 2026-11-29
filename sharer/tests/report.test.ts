@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-const { invokeMock, openUrlMock, storeData, storeSave } = vi.hoisted(() => ({
+const { invokeMock, getVersionMock, openUrlMock, storeData, storeSave } = vi.hoisted(() => ({
   invokeMock: vi.fn(),
+  getVersionMock: vi.fn(),
   openUrlMock: vi.fn(),
   storeData: new Map<string, unknown>(),
   storeSave: vi.fn(),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
-vi.mock("@tauri-apps/api/app", () => ({ getVersion: () => Promise.resolve("0.8.0") }));
+vi.mock("@tauri-apps/api/app", () => ({ getVersion: getVersionMock }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: openUrlMock }));
 vi.mock("@tauri-apps/plugin-store", () => ({
   load: () =>
@@ -42,6 +43,8 @@ function configuredTransport(): AuffiReportTransport {
 
 beforeEach(() => {
   invokeMock.mockReset();
+  getVersionMock.mockReset();
+  getVersionMock.mockResolvedValue("0.8.0");
   openUrlMock.mockReset();
   openUrlMock.mockResolvedValue(undefined);
   storeSave.mockReset();
@@ -107,14 +110,31 @@ describe("sharer report wiring", () => {
     await expect(configuredTransport().send({})).rejects.toBeDefined();
   });
 
-  it("saveFile rejects when the user cancels the save dialog", async () => {
+  it("saveFile resolves false when the user cancels the save dialog, true when saved", async () => {
     const { installReport } = await loadReport();
     installReport();
     invokeMock.mockResolvedValue(false);
-    await expect(configuredTransport().saveFile("meldung.txt", "x")).rejects.toBeDefined();
+    await expect(configuredTransport().saveFile("meldung.txt", "x")).resolves.toBe(false);
     expect(invokeMock).toHaveBeenCalledWith("report_save_file", { name: "meldung.txt", text: "x" });
     invokeMock.mockResolvedValue(true);
-    await expect(configuredTransport().saveFile("meldung.txt", "x")).resolves.toBeUndefined();
+    await expect(configuredTransport().saveFile("meldung.txt", "x")).resolves.toBe(true);
+  });
+
+  it("saveFile rejects when writing the file fails", async () => {
+    const { installReport } = await loadReport();
+    installReport();
+    invokeMock.mockRejectedValue("permission denied");
+    await expect(configuredTransport().saveFile("meldung.txt", "x")).rejects.toBeDefined();
+  });
+
+  it("context falls back to unknown when version and os cannot be determined", async () => {
+    const { installReport } = await loadReport();
+    installReport();
+    invokeMock.mockResolvedValue([]);
+    getVersionMock.mockRejectedValue(new Error("no app handle"));
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh)");
+    const ctx = await configured[0]!.getContext!();
+    expect(ctx).toMatchObject({ appVersion: "unknown", os: "unknown" });
   });
 
   it("context includes log tail", async () => {
@@ -171,7 +191,7 @@ describe("sharerOs", () => {
       sharerOs("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Edg/131.0"),
     ).toBe("windows-x86_64");
     expect(sharerOs("Mozilla/5.0 (X11; Linux aarch64)")).toBe("linux-aarch64");
-    expect(sharerOs("Mozilla/5.0 (Macintosh)")).toBeUndefined();
+    expect(sharerOs("Mozilla/5.0 (Macintosh)")).toBe("unknown");
   });
 });
 

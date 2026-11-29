@@ -34,13 +34,16 @@ export function reportInstallId(): Promise<string> {
   return installIdPromise;
 }
 
+// The backend accepts only [A-Za-z0-9._+-]{1,32} here, so an undeterminable value is a fixed token.
+const UNKNOWN = "unknown";
+
 /**
  * The sharer ships for Linux and Windows only; the webview UA names both
  * (WebKitGTK: "X11; Linux x86_64", WebView2: "Windows NT …; Win64; x64").
  */
-export function sharerOs(userAgent: string): string | undefined {
+export function sharerOs(userAgent: string): string {
   const os = /Windows/.test(userAgent) ? "windows" : /Linux/.test(userAgent) ? "linux" : null;
-  if (!os) return undefined;
+  if (!os) return UNKNOWN;
   if (/aarch64|arm64/i.test(userAgent)) return `${os}-aarch64`;
   if (/x86_64|x64|amd64/i.test(userAgent)) return `${os}-x86_64`;
   return os;
@@ -53,12 +56,8 @@ function asResponse([status, value]: [number, unknown]): AuffiReportResponse {
 const tauriTransport: AuffiReportTransport = {
   preview: async (body) => asResponse(await invoke<[number, unknown]>("report_preview", { body })),
   send: async (body) => asResponse(await invoke<[number, unknown]>("report_send", { body })),
-  saveFile: async (name, text) => {
-    // A cancelled dialog must not read as „Gespeichert.“
-    if (!(await invoke<boolean>("report_save_file", { name, text }))) {
-      throw new Error("save cancelled");
-    }
-  },
+  // false = the user cancelled the save dialog; the dialog then shows no status line.
+  saveFile: (name, text) => invoke<boolean>("report_save_file", { name, text }),
   installId: reportInstallId,
 };
 
@@ -67,11 +66,7 @@ async function reportContext(): Promise<AuffiReportContext> {
     invoke<string[]>("report_log_tail").catch((): string[] => []),
     getVersion().catch(() => ""),
   ]);
-  const ctx: AuffiReportContext = { log };
-  if (appVersion) ctx.appVersion = appVersion;
-  const os = sharerOs(navigator.userAgent);
-  if (os) ctx.os = os;
-  return ctx;
+  return { log, appVersion: appVersion || UNKNOWN, os: sharerOs(navigator.userAgent) };
 }
 
 // The dialog renders the board as a target=_blank link, which the webview
