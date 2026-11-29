@@ -17,7 +17,8 @@
   const TITLE_MAX = 200;
   const TEXT_MAX = 4000;
   const SHOT_MAX = 5 * 1024 * 1024;
-  const SHOT_NAME_MAX = 100;
+  // The sharer has its own 20 s timeout in Rust; this bounds the browser fetch.
+  const FETCH_TIMEOUT_MS = 30000;
   const DETAIL_MAX = 500;
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -77,6 +78,8 @@
       failNetwork: "Keine Verbindung zum Server.",
       failUpstream: "Der Meldungs-Server hat die Meldung gerade nicht angenommen.",
       failTooLarge: "Das Bildschirmfoto ist zu groß.",
+      failUpstreamTooLarge:
+        "Das Bildschirmfoto ist zu groß oder kann gerade nicht angenommen werden – bitte ohne Bildschirmfoto erneut senden.",
       failRejected: "Die Meldung wurde abgelehnt.",
       failDetail: "Antwort des Servers:",
       failHint: "Deine Eingaben bleiben erhalten. Speichere die Meldung als Textdatei, dann geht nichts verloren.",
@@ -139,6 +142,8 @@
       failNetwork: "No connection to the server.",
       failUpstream: "The report server didn't accept the report right now.",
       failTooLarge: "The screenshot is too large.",
+      failUpstreamTooLarge:
+        "The screenshot is too large or can't be accepted right now – please send again without the screenshot.",
       failRejected: "The report was rejected.",
       failDetail: "Server response:",
       failHint: "Your input is kept. Save the report as a text file so nothing gets lost.",
@@ -221,6 +226,7 @@
       credentials: "omit",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   }
 
@@ -449,12 +455,8 @@
     const mime = ext === ".png" ? "image/png" : ext ? "image/jpeg" : "";
     if (!mime || (file.type && file.type !== mime)) return { error: "shotBadType" };
     if (file.size > SHOT_MAX) return { error: "shotTooBig" };
-    const stem = file.name.slice(0, file.name.length - ext.length);
-    return {
-      file: file,
-      mime: mime,
-      name: stem.slice(0, SHOT_NAME_MAX - ext.length) + ext,
-    };
+    // Never the user's file name: it may carry a name, and the backend accepts only these two.
+    return { file: file, mime: mime, name: mime === "image/png" ? "screenshot.png" : "screenshot.jpg" };
   }
 
   function formatSize(bytes) {
@@ -504,7 +506,7 @@
           h("span", { className: "auffi-report-label", text: copy.shot }),
           h("p", { className: "auffi-report-chosen" }, [
             copy.shotChosen + " ",
-            h("span", { text: draft.shot.name + " (" + formatSize(draft.shot.file.size) + ")" }),
+            h("span", { text: draft.shot.file.name + " (" + formatSize(draft.shot.file.size) + ")" }),
           ]),
           remove,
         );
@@ -754,7 +756,11 @@
       .then(function (res) {
         if (!stillAt(seq)) return;
         if (res.status === 200 && isPreview(res.data)) {
-          showPreview(res.data, shot);
+          try {
+            showPreview(res.data, shot);
+          } finally {
+            lock.disabled = false;
+          }
           return;
         }
         lock.disabled = false;
@@ -846,9 +852,12 @@
       })
       .then(function (res) {
         if (!stillAt(seq)) return;
-        ui.sending = false;
-        if (res.status === 201) showResult(res.data);
-        else showFailure(res);
+        try {
+          if (res.status === 201) showResult(res.data);
+          else showFailure(res);
+        } finally {
+          ui.sending = false;
+        }
       });
   }
 
@@ -878,7 +887,12 @@
     if (res.status === 0) return copy.failNetwork;
     if (res.status === 503) return copy.failDisabled;
     if (res.status === 429) return copy.failRate;
-    if (res.status === 502) return res.data && res.data.status === 429 ? copy.failRate : copy.failUpstream;
+    if (res.status === 502) {
+      const upstream = res.data && res.data.status;
+      if (upstream === 429) return copy.failRate;
+      if (upstream === 413 || upstream === 507) return copy.failUpstreamTooLarge;
+      return copy.failUpstream;
+    }
     if (res.status === 413) return copy.failTooLarge;
     return copy.failRejected;
   }
@@ -954,8 +968,9 @@
           return config.transport.saveFile(fileName(), textFn());
         })
         .then(
-          function () {
-            setStatus(status, copy.saved, false);
+          // false = the user cancelled the save dialog: nothing to report.
+          function (saved) {
+            setStatus(status, saved === false ? "" : copy.saved, false);
           },
           function () {
             setStatus(status, copy.saveFailed, true);

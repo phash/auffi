@@ -215,6 +215,113 @@ describe("report dialog", () => {
     expect(dialog.querySelector("[data-report-action=save]")).not.toBeNull();
   });
 
+  it.each([413, 507])("tells to resend without the screenshot on upstream %i", async (upstream) => {
+    const env = setup({
+      replies: [{ status: 200, body: PREVIEW }, { status: 502, body: { error: "upstream", status: upstream } }],
+    });
+    openFromFooter(env);
+    const dialog = await toSendResult(env);
+    expect(dialog.textContent).toContain(
+      "Das Bildschirmfoto ist zu groß oder kann gerade nicht angenommen werden – bitte ohne Bildschirmfoto erneut senden.",
+    );
+    expect(dialog.querySelector("[data-report-action=save]")).not.toBeNull();
+  });
+
+  it("English copy for an upstream 413", async () => {
+    const env = setup({
+      lang: "en",
+      replies: [{ status: 200, body: PREVIEW }, { status: 502, body: { error: "upstream", status: 413 } }],
+    });
+    openFromFooter(env);
+    type(env, "#auffi-report-title-input", "Black screen");
+    q(env, "[data-report-action=preview]").click();
+    await vi.waitFor(() => expect(env.document.querySelector(".auffi-report-pre")).not.toBeNull());
+    q(env, "[data-report-action=send]").click();
+    await vi.waitFor(() => expect(env.document.querySelector("[data-report-view=failure]")).not.toBeNull());
+    expect(q(env, ".auffi-report-dialog").textContent).toContain(
+      "The screenshot is too large or can't be accepted right now – please send again without the screenshot.",
+    );
+  });
+
+  it("aborts a hung send after 30 s and offers the save-file path", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const env = setup({ replies: [{ status: 200, body: PREVIEW }] });
+      openFromFooter(env);
+      await fillAndPreview(env);
+      const signals: AbortSignal[] = [];
+      (env.window as unknown as { fetch: unknown }).fetch = (_url: string, init: { signal: AbortSignal }) => {
+        signals.push(init.signal);
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () => reject(init.signal.reason));
+        });
+      };
+      q(env, "[data-report-action=send]").click();
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(signals).toHaveLength(1);
+      expect(env.document.querySelector("[data-report-view=failure]")).toBeNull();
+      await vi.advanceTimersByTimeAsync(1_500);
+      await vi.waitFor(() => expect(env.document.querySelector("[data-report-view=failure]")).not.toBeNull());
+      expect(q(env, ".auffi-report-dialog").textContent).toContain("Keine Verbindung zum Server.");
+      expect(env.document.querySelector("[data-report-action=save]")).not.toBeNull();
+      q(env, ".auffi-report-close").click();
+      expect(env.document.querySelector(".auffi-report-dialog")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A throw inside the dialog's promise chain surfaces as an unhandled rejection
+  // (as it would in the browser console); collect it instead of failing the run.
+  async function withUnhandled(run: (errors: unknown[]) => Promise<void>): Promise<void> {
+    const errors: unknown[] = [];
+    const saved = process.listeners("unhandledRejection");
+    process.removeAllListeners("unhandledRejection");
+    const collect = (e: unknown) => errors.push(e);
+    process.on("unhandledRejection", collect);
+    try {
+      await run(errors);
+    } finally {
+      process.off("unhandledRejection", collect);
+      for (const l of saved) process.on("unhandledRejection", l);
+    }
+  }
+
+  it("unlocks the form even when rendering the preview throws", async () => {
+    await withUnhandled(async (errors) => {
+      const reply = deferred();
+      const env = setup({ replies: [reply.promise] });
+      openFromFooter(env);
+      type(env, "#auffi-report-title-input", "Bild bleibt schwarz");
+      q(env, "[data-report-action=preview]").click();
+      await vi.waitFor(() => expect(env.fetch).toHaveBeenCalledTimes(1));
+      expect(q<HTMLFieldSetElement>(env, ".auffi-report-lock").disabled).toBe(true);
+      const boom = vi.spyOn(env.document, "createElement").mockImplementation(() => {
+        throw new Error("render failed");
+      });
+      reply.resolve({ status: 200, body: PREVIEW });
+      await vi.waitFor(() => expect(errors).toHaveLength(1));
+      boom.mockRestore();
+      expect(q<HTMLFieldSetElement>(env, ".auffi-report-lock").disabled).toBe(false);
+    });
+  });
+
+  it("releases the send lock even when rendering the outcome throws", async () => {
+    await withUnhandled(async (errors) => {
+      const env = setup({ replies: [{ status: 200, body: PREVIEW }, { status: 201, body: { ref: "AUF-1" } }] });
+      openFromFooter(env);
+      await fillAndPreview(env);
+      const boom = vi.spyOn(env.document, "createElement").mockImplementation(() => {
+        throw new Error("render failed");
+      });
+      q(env, "[data-report-action=send]").click();
+      await vi.waitFor(() => expect(errors).toHaveLength(1));
+      boom.mockRestore();
+      q(env, ".auffi-report-close").click();
+      expect(env.document.querySelector(".auffi-report-dialog")).toBeNull();
+    });
+  });
+
   it("maps an upstream 429 to the rate-limit line", async () => {
     const env = setup({
       replies: [{ status: 200, body: PREVIEW }, { status: 502, body: { error: "upstream", status: 429 } }],
@@ -267,6 +374,33 @@ describe("report dialog", () => {
     expect(text).toContain(`install_id: ${PREVIEW.fields.install_id}`);
     expect(text).toContain("protocol: mrd-report-1");
     expect(text).not.toContain("mrk_");
+  });
+
+  it.each([
+    ["resolves false (cancelled)", () => Promise.resolve(false), ""],
+    ["resolves true", () => Promise.resolve(true), "Gespeichert."],
+    ["resolves undefined", () => Promise.resolve(undefined), "Gespeichert."],
+    ["rejects", () => Promise.reject(new Error("disk full")), "Speichern hat nicht geklappt."],
+  ])("save status when saveFile %s", async (_n, saveFile, shown) => {
+    const env = setup();
+    const api = (env.window as unknown as { AuffiReport: { configure(o: object): void; open(): void } }).AuffiReport;
+    api.configure({
+      component: "sharer",
+      getContext: async () => ({ appVersion: "0.8.1", os: "linux-x86_64" }),
+      transport: {
+        preview: async () => ({ status: 200, json: async () => PREVIEW }),
+        send: async () => ({ status: 503, json: async () => ({ error: "report-disabled" }) }),
+        saveFile,
+        installId: async () => "0b7e7c2a-1d3f-4a5b-8c6d-7e8f9a0b1c2d",
+      },
+    });
+    api.open();
+    const dialog = await toSendResult(env);
+    const status = dialog.querySelector(".auffi-report-status");
+    q(env, "[data-report-action=save]").click();
+    await tick();
+    await tick();
+    expect((status?.textContent ?? "").trim()).toBe(shown);
   });
 
   it("works when localStorage throws", async () => {
@@ -335,20 +469,35 @@ describe("report dialog", () => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const env = setup({
       replies: [
-        { status: 200, body: { ...PREVIEW, attachment: { name: "bild.png", size: 8 } } },
+        { status: 200, body: { ...PREVIEW, attachment: { name: "screenshot.png", size: 8 } } },
         { status: 201, body: { ref: "AUF-7", boardUrl: "x" } },
       ],
     });
     openFromFooter(env);
     const input = q<HTMLInputElement>(env, "#auffi-report-shot");
-    const file = new env.window.File([png], "bild.png", { type: "image/png" });
+    const file = new env.window.File([png], "Screenshot (1).png", { type: "image/png" });
     Object.defineProperty(input, "files", { configurable: true, value: [file] });
     input.dispatchEvent(new env.window.Event("change", { bubbles: true }));
     await toSendResult(env);
     const [preview] = env.bodies("/api/report/preview");
-    expect(preview.attachment).toEqual({ name: "bild.png", size: 8 });
+    expect(preview.attachment).toEqual({ name: "screenshot.png", size: 8 });
     const [send] = env.bodies("/api/report/send");
-    expect(send.screenshot).toEqual({ name: "bild.png", mime: "image/png", dataBase64: "iVBORw0KGgo=" });
+    expect(send.screenshot).toEqual({ name: "screenshot.png", mime: "image/png", dataBase64: "iVBORw0KGgo=" });
+  });
+
+  it.each([
+    ["Urlaub 2026 – Müller.JPEG", "image/jpeg"],
+    ["Bildschirmfoto 2026-11-29 um 10.00.00\u202fPM.jpg", "image/jpeg"],
+  ])("names the screenshot after its type, not the file %s", async (fileName, mime) => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const env = setup({ replies: [{ status: 200, body: PREVIEW }] });
+    openFromFooter(env);
+    const input = q<HTMLInputElement>(env, "#auffi-report-shot");
+    Object.defineProperty(input, "files", { configurable: true, value: [new env.window.File([jpeg], fileName, { type: mime })] });
+    input.dispatchEvent(new env.window.Event("change", { bubbles: true }));
+    await fillAndPreview(env);
+    const [preview] = env.bodies("/api/report/preview");
+    expect(preview.attachment).toEqual({ name: "screenshot.jpg", size: 4 });
   });
 
   it("attaches the log only while the checkbox is on", async () => {
