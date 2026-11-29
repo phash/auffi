@@ -40,6 +40,8 @@ body {
 body.streaming .hero { padding: 0; gap: 0; max-width: min(96vw, 1280px); }
 
 body.streaming .eyebrow { display: none; }
+/* The report FAB would sit on top of the remote screen; the footer link still opens the dialog. */
+body.streaming .auffi-report-fab { display: none; }
 
 .hero-title {
   font-family: var(--font-sans);

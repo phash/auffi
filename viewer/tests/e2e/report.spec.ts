@@ -47,6 +47,17 @@ test("FAB -> preview with context -> send answers 503 and offers the save-file p
   await expect(dialog.getByRole("button", { name: /speichern/i })).toBeVisible();
 });
 
+test("the FAB steps aside while a remote screen is shown", async ({ page }) => {
+  await page.goto("/");
+  const fab = page.locator(".auffi-report-fab");
+  await expect(fab).toBeVisible();
+  // ui.ts sets body.streaming while the remote video is up.
+  await page.evaluate(() => document.body.classList.add("streaming"));
+  await expect(fab).toBeHidden();
+  await page.evaluate(() => document.body.classList.remove("streaming"));
+  await expect(fab).toBeVisible();
+});
+
 test("the footer trigger opens the dialog", async ({ page }) => {
   await page.goto("/");
   await page.locator("#site-footer [data-auffi-report]").click();
