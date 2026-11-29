@@ -697,17 +697,18 @@ Handler: `backend/src/report/handlers.ts` (payload `payload.ts`, upstream client
   "component": "viewer" | "website" | "dashboard" | "sharer",
   "installId": "<UUIDv4>",
   "contactEmail": "<optional, <=254 chars>",
-  "page": "<optional path; query/fragment stripped, not used for sharer>",
+  "page": "<optional path; query/fragment stripped, the segment after /reset/, /verify/, /verify-email-change/ becomes :token; not used for sharer>",
   "lastError": "<optional>",
   "log": ["<optional log lines, last 200 kept, 2000 chars each>"],
-  "appVersion": "<sharer only, <=32 chars, required for sharer>",
-  "os": "<sharer only, <=32 chars, required for sharer>",
-  "attachment": { "name": "<=100 chars", "size": 0..5242880 } }
+  "appVersion": "<sharer only, [A-Za-z0-9._+-]{1,32}, required for sharer>",
+  "os": "<sharer only, [A-Za-z0-9._+-]{1,32}, required for sharer>",
+  "attachment": { "name": "screenshot.png" | "screenshot.jpg", "size": 0..5242880 } }
 ```
 
 `appVersion` / `os` are honoured only for `component: "sharer"`; for every other component the server sets
-`app_version = web-<AUFFI_BUILD_SHA>` and `os` from the User-Agent (`Browser/OS`, cut to 32). `attachment` carries
-no bytes, only the metadata for the preview line.
+`app_version = web-<AUFFI_BUILD_SHA>` and `os` from the User-Agent (`Browser/OS`, cut to 32). The sharer sends
+`unknown` when it cannot determine either. `attachment` carries no bytes, only the metadata for the preview line;
+the client names it after the type, never after the user's file.
 
 `200` returns the `ReportPreview` the user will confirm and that `send` later submits:
 
@@ -727,14 +728,14 @@ Errors: `400 {error, message}` (`bad-kind|bad-title|bad-text|bad-component|bad-i
 
 ```json
 { "preview": { "title": "…", "description": "…", "fields": { "…as returned by preview…" } },
-  "screenshot": { "name": "bild.png", "mime": "image/png" | "image/jpeg", "dataBase64": "<=5 MiB decoded>" } }
+  "screenshot": { "name": "screenshot.png" | "screenshot.jpg", "mime": "image/png" | "image/jpeg", "dataBase64": "<=5 MiB decoded>" } }
 ```
 
 `preview.fields` is a client echo and is re-validated: protocol/product/channel are constants, `kind`, `component`,
 `install_id` (UUIDv4), `contact_email` (shape, <=254) are checked, and the object sent upstream is rebuilt from the
 validated values (unknown keys dropped; `app_version`/`os` again server-derived except for the sharer).
-`title` and `description` run through the sanitizer again. `screenshot` is optional; name must end in
-`.png|.jpg|.jpeg` and match `mime`, the bytes must start with the PNG (`89 50 4E 47`) or JPEG (`FF D8 FF`) magic.
+`title` and `description` run through the sanitizer again. `screenshot` is optional; name must be exactly
+`screenshot.png` (with `image/png`) or `screenshot.jpg` (with `image/jpeg`), the bytes must start with the PNG (`89 50 4E 47`) or JPEG (`FF D8 FF`) magic.
 
 | Status | Body | Meaning |
 |---|---|---|
@@ -744,10 +745,11 @@ validated values (unknown keys dropped; `app_version`/`os` again server-derived 
 | 413 | `{"error":"too-large"}` | screenshot over 5 MiB decoded, or body over 8 MiB |
 | 422 | `{"error":"unsanitizable"}` | the text could not be sanitized |
 | 429 | `{"error":"rate-limited"}` | 5 per hour per client address (IPv6 per /64); checked before any upstream call |
-| 502 | `{"error":"upstream","status":<number\|null>,"detail":"<optional, <=500 chars, untrusted>"}` | board unreachable or refused (an upstream 429 arrives as `status: 429`); no automatic retry |
+| 502 | `{"error":"upstream","status":<number\|null>,"detail":"<optional, <=500 chars, untrusted>"}` | board unreachable or refused (an upstream 429 arrives as `status: 429`; on 413/507 the dialog asks to resend without the screenshot); no automatic retry |
 | 503 | `{"error":"report-disabled"}` | `REPORT_KEY` is empty; no outbound request is made |
 
-On every non-201 the client offers saving the previewed payload as a file.
+On every non-201 the client offers saving the previewed payload as a file. The browser transport aborts a request
+after 30 s (shown as a network failure); a transport's `saveFile` may resolve `false` (cancelled, no status line).
 
 **Sharer (Tauri).** The webview does not call the backend itself; `sharer/src/report.ts` invokes the Rust commands in
 `sharer/src-tauri/src/report_cmd.rs`, which POST to `{backend}/api/report/{preview,send}` through
