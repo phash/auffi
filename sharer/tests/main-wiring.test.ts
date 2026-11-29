@@ -463,4 +463,29 @@ describe("main.ts ad-hoc wiring", () => {
     await emit("file-offer", { id: "c", name: "c.pdf", size: 10, mime: "application/pdf" });
     expect(byId("file-offer-text").textContent).toContain("c.pdf");
   });
+
+  it("offers „Problem melden“ next to a capture failure, with the shown text", async () => {
+    const opened: unknown[] = [];
+    window.AuffiReport = {
+      configure: () => undefined,
+      mountFab: () => undefined,
+      open: (o) => opened.push(o),
+    };
+    await startStream();
+    const link = byId("status").nextElementSibling as HTMLButtonElement;
+    expect(link.className).toBe("report-error-link");
+    expect(link.hidden).toBe(true);
+    await emit("streaming-failed", { reason: "capture" });
+    expect(link.hidden).toBe(false);
+    link.click();
+    expect(opened).toEqual([{ kind: "crash", lastError: byId("status").textContent }]);
+    delete window.AuffiReport;
+  });
+
+  it("loads the shared dialog before main.ts and offers it in the Info tab", () => {
+    expect(html.indexOf('src="/report-dialog.js"')).toBeGreaterThan(-1);
+    expect(html.indexOf('src="/report-dialog.js"')).toBeLessThan(html.indexOf('src="/src/main.ts"'));
+    expect(html).toContain('href="/report-dialog.css"');
+    expect(byId("panel-about").querySelector("[data-auffi-report]")?.textContent).toBe("Problem melden");
+  });
 });

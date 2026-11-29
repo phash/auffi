@@ -5,9 +5,9 @@ import { listen } from "@tauri-apps/api/event";
 // the user never enters unattended mode.
 import "./unattended.js";
 import "./styles.css";
-import { refreshFeedbackFab } from "./feedback-fab.js";
+import { attachReportLink, installReport } from "./report.js";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { load } from "@tauri-apps/plugin-store";
+import { getStore } from "./settings-store.js";
 import type { TrustedPeer } from "./trusted-peers.js";
 import { matchesTrustedPeer, addPeerToList, removePeerFromList } from "./trusted-peers.js";
 import { friendlyMonitorLabel, monitorPickerView } from "./monitor-display.js";
@@ -115,7 +115,7 @@ const aboutVersionEl = document.getElementById("about-version")!;
 
 // ── Modal focus trap ──────────────────────────────────────────────────────────
 // The sharer's dialogs (peer-confirm, peer-remove, stop-confirm, file-offer,
-// plus the dynamically mounted confirm-dialog and feedback modal) all carry
+// plus the dynamically mounted confirm-dialog and report dialog) all carry
 // role="dialog" aria-modal but toggle via a class / inline display. (The
 // monitor picker is an inline card section, not a modal — it is deliberately
 // not role="dialog".) One global handler confines Tab to whichever dialog
@@ -184,12 +184,6 @@ const signalBuffer = new SignalingBuffer({
 });
 
 // ── Persistent store ────────────────────────────────────────────────────────
-
-async function getStore() {
-  // `defaults: {}` seeds no keys — identical runtime behaviour to omitting it,
-  // but @tauri-apps/plugin-store's StoreOptions types `defaults` as required.
-  return load("auffi-settings.json", { autoSave: true, defaults: {} });
-}
 
 async function loadTrustedPeers(): Promise<TrustedPeer[]> {
   const store = await getStore();
@@ -1310,13 +1304,18 @@ renderTrustedPeers().catch(() => {});
   showReconnect();
 });
 
-// gh #39: feedback FAB. Visibility ties to pair-state — hidden in
-// ad-hoc mode, shown when the device has a token + password set.
-// Refresh on every pair/unpair so the FAB appears/disappears live.
-void refreshFeedbackFab().catch(() => {});
-window.addEventListener("auffi-unattended-state-changed", () => {
-  void refreshFeedbackFab().catch(() => {});
-});
+// „Problem melden“: entry in the Info tab (data-auffi-report in index.html)
+// plus a link next to every error the window shows.
+installReport();
+attachReportLink(statusEl, (el) => el.className === "error");
+for (const id of ["unattended-status", "unattended-pair-status", "unattended-pw-status"]) {
+  const el = document.getElementById(id);
+  if (el) attachReportLink(el, (e) => (e.textContent ?? "").startsWith("Fehler"));
+}
+{
+  const el = document.getElementById("unattended-autostart-status");
+  if (el) attachReportLink(el, (e) => (e.textContent ?? "").trim() !== "");
+}
 
 // Update-Notifier: einmaliger Check beim Start. Bei Fehlern (Netzwerk
 // down, GH-API rate-limit, Parse-Problem) gibt der Rust-Command

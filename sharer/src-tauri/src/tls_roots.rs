@@ -51,7 +51,7 @@ pub(crate) fn connector() -> Connector {
     Connector::Rustls(client_config())
 }
 
-/// HTTP client for every REST call the sharer makes (pairing, feedback,
+/// HTTP client for every REST call the sharer makes (pairing, reports,
 /// TURN credentials, update check), on the same merged trust anchors as the
 /// WebSockets. reqwest's own rustls setup trusts one source only, which is
 /// the Windows `UnknownIssuer` failure this module exists for.
@@ -156,7 +156,7 @@ mod tests {
         assert!(found, "bundled roots must carry ISRG Root X2");
     }
 
-    // The REST clients (pairing, feedback, TURN fetch, update check) built
+    // The REST clients (pairing, reports, TURN fetch, update check) built
     // their own reqwest client on the OS store alone — the same Windows
     // UnknownIssuer failure the WSS fix closed, one layer over. They must run
     // on the merged config; reqwest only accepts a preconfigured rustls
