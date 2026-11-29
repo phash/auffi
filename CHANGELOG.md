@@ -5,6 +5,18 @@ Alle nennenswerten Änderungen an Auffi werden in dieser Datei dokumentiert.
 Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/) und das
 Projekt nutzt [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Geändert
+
+- **Problem melden:** Website, Viewer und Dashboard melden Fehler und Feedback
+  ohne Konto über das Backend an das MRD-Meldesystem (`mrd-report-1`), mit
+  Vorschau, bereinigtem Kontext und „als Datei speichern“, wenn das Senden
+  scheitert. Der alte Feedback-Eingang im Dashboard entfällt.
+- **Sharer ≤ 0.8.0:** Der alte Feedback-Knopf in der App (Unbeaufsichtigter
+  Zugriff) bekommt vom Backend jetzt 404, weil `/api/feedback` entfällt. Der
+  nächste Sharer-Release bringt den neuen „Problem melden“-Dialog mit.
+
 ## [0.8.0] — 2026-11-20
 
 Neues Aussehen für Website, Viewer, Dashboard und Sharer („Dark Engineering“)
