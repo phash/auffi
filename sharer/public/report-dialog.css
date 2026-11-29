@@ -1,1 +1,419 @@
 /* Shared "Problem melden" dialog — source of truth; copies synced by viewer/scripts/sync-report-ui.ts */
+/* Dark Engineering: colours only via design/tokens.css custom properties
+   (static pages load /tokens.css, the Vite surfaces import them). The light/
+   dark switch lives in the token file, never here. */
+
+/* ── Floating trigger (viewer app, dashboard, sharer) ── */
+.auffi-report-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(var(--footer-height, 0px) + 1rem);
+  z-index: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5625rem 1rem;
+  background: var(--grad-accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 150ms ease, background 120ms ease;
+}
+.auffi-report-fab:hover {
+  background: var(--mint);
+  transform: translateY(-2px);
+}
+.auffi-report-fab:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .auffi-report-fab-label { display: none; }
+  .auffi-report-fab { padding: 0.5625rem; }
+}
+/* Lift clear of the Matomo consent bar (same offsets the bar reserves). */
+body.matomo-consent-shown .auffi-report-fab {
+  bottom: calc(var(--footer-height, 0px) + 5.5rem);
+}
+@media (max-width: 580px) {
+  body.matomo-consent-shown .auffi-report-fab {
+    bottom: calc(var(--footer-height, 0px) + 8.5rem);
+  }
+}
+
+/* ── Overlay + card ── */
+.auffi-report {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+.auffi-report-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 34rem;
+  max-height: calc(100dvh - 2rem);
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+.auffi-report-dialog *,
+.auffi-report-dialog *::before,
+.auffi-report-dialog *::after { box-sizing: border-box; }
+
+.auffi-report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+.auffi-report-heading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.auffi-report-heading::before { content: "/ "; color: var(--accent-text); }
+.auffi-report-heading:focus { outline: none; }
+.auffi-report-heading:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.auffi-report-close {
+  flex: none;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.auffi-report-close:hover { color: var(--fg); }
+.auffi-report-close:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 0;
+}
+
+.auffi-report-body {
+  overflow-y: auto;
+  padding: 1rem 1.25rem 1.25rem;
+}
+.auffi-report-view,
+.auffi-report-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+.auffi-report-view > p,
+.auffi-report-view pre { margin: 0; }
+
+/* ── Form fields ── */
+.auffi-report-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3125rem;
+}
+.auffi-report-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.auffi-report-hint,
+.auffi-report-count {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.auffi-report-count {
+  justify-self: end;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+.auffi-report-input {
+  width: 100%;
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.5625rem 0.75rem;
+}
+textarea.auffi-report-input {
+  min-height: 7rem;
+  resize: vertical;
+}
+.auffi-report-input::placeholder { color: var(--muted); }
+.auffi-report-input:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 0;
+  border-color: var(--mint);
+}
+.auffi-report-input[aria-invalid="true"] { border-color: var(--error); }
+
+.auffi-report-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.auffi-report-kinds legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.3125rem;
+}
+.auffi-report-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.auffi-report-kind:has(input:checked) {
+  border-color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 10%, transparent);
+}
+.auffi-report-kind input,
+.auffi-report-check input { accent-color: var(--mint); margin: 0; }
+.auffi-report-kind input:focus-visible,
+.auffi-report-check input:focus-visible,
+.auffi-report-file:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.auffi-report-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+  align-items: center;
+}
+.auffi-report-check label { font-weight: 600; cursor: pointer; }
+.auffi-report-check .auffi-report-hint { grid-column: 2; }
+
+.auffi-report-context {
+  display: grid;
+  gap: 0.875rem;
+}
+.auffi-report-context:empty { display: none; }
+.auffi-report-note {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.625rem 0.75rem;
+  background: var(--panel-2);
+  border-left: 2px solid var(--warn);
+  border-radius: var(--radius-sm);
+}
+.auffi-report-note-text {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.auffi-report-file {
+  max-width: 100%;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.auffi-report-file::file-selector-button {
+  margin-right: 0.625rem;
+  padding: 0.375rem 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.auffi-report-chosen {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── Preview ── */
+.auffi-report-intro { color: var(--muted); }
+.auffi-report-value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.auffi-report-view > .auffi-report-label + .auffi-report-value,
+.auffi-report-view > .auffi-report-label + .auffi-report-pre { margin-top: -0.5rem; }
+.auffi-report-pre {
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.auffi-report-pre:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 0;
+}
+.auffi-report-tech summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.auffi-report-tech summary:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.auffi-report-fields {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin: 0.625rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+.auffi-report-fields dt { color: var(--muted); }
+.auffi-report-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── Result / failure ── */
+.auffi-report-ref {
+  font-family: var(--font-mono);
+  color: var(--accent-text);
+}
+.auffi-report-board {
+  justify-self: start;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.auffi-report-board:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.auffi-report-reason {
+  font-weight: 600;
+  color: var(--error);
+}
+.auffi-report-detail {
+  font-size: 0.875rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.auffi-report-detail span {
+  font-family: var(--font-mono);
+  color: var(--fg);
+}
+
+/* ── Status + actions ── */
+.auffi-report-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.auffi-report-status:empty { min-height: 0; }
+.auffi-report-status.err { color: var(--error); }
+.auffi-report-save-slot:empty { display: none; }
+
+.auffi-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.auffi-report-btn {
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.auffi-report-btn:hover {
+  border-color: var(--mint);
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--mint) 10%, transparent);
+}
+.auffi-report-btn-primary {
+  background: var(--grad-accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.auffi-report-btn-primary:hover {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--on-accent);
+}
+.auffi-report-btn-small {
+  justify-self: start;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8125rem;
+}
+.auffi-report-btn:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.auffi-report-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 420px) {
+  .auffi-report { padding: 0.5rem; }
+  .auffi-report-dialog { max-height: calc(100dvh - 1rem); }
+  .auffi-report-head { padding: 0.75rem 0.875rem 0.625rem; }
+  .auffi-report-body { padding: 0.875rem; }
+  .auffi-report-actions { justify-content: stretch; }
+  .auffi-report-actions .auffi-report-btn { flex: 1 1 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auffi-report-fab,
+  .auffi-report-btn { transition: none; }
+  .auffi-report-fab:hover { transform: none; }
+}

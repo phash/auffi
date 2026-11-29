@@ -10,6 +10,7 @@ const REPO = resolve(__dirname, "../..");
 const SURFACES: string[] = [
   "viewer/public/topbar-footer.css",
   "viewer/public/feedback-fab.css",
+  "viewer/public/report-dialog.css",
   "viewer/public/matomo-consent.css",
   "viewer/public/compare.css",
   "viewer/public/404.css",
