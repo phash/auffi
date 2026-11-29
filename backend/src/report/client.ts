@@ -21,9 +21,14 @@ const ALLOWED_HOSTS = new Set(['report.mr-development.de', 'praxiszeit.mr-develo
 const DNS_TLS_CODES = new Set([
   'ENOTFOUND',
   'EAI_AGAIN',
+  'EAI_FAIL',
   'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
   'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
 ]);
+const MAX_CAUSE_DEPTH = 3;
 
 export function parseReportBaseUrl(raw: string | undefined): string {
   if (raw === undefined || raw === '') return DEFAULT_BASE;
@@ -51,11 +56,17 @@ export function parseReportBaseUrl(raw: string | undefined): string {
   return `https://${u.hostname}`;
 }
 
-function isDnsOrTlsError(err: unknown): boolean {
-  if (!(err instanceof Error)) return false;
-  const code: unknown = (err.cause as { code?: unknown } | undefined)?.code;
-  if (typeof code !== 'string') return false;
-  return DNS_TLS_CODES.has(code) || code.startsWith('CERT_') || code.startsWith('ERR_TLS_');
+function isDnsOrTlsCode(code: string): boolean {
+  return DNS_TLS_CODES.has(code) || code.startsWith('CERT_') || code.startsWith('ERR_TLS_') || code.startsWith('ERR_SSL_');
+}
+
+// undici wraps the socket/DNS error in `cause`; happy-eyeballs failures arrive as an AggregateError.
+function isDnsOrTlsError(err: unknown, depth = 0): boolean {
+  if (typeof err !== 'object' || err === null || depth > MAX_CAUSE_DEPTH) return false;
+  const { code, cause, errors } = err as { code?: unknown; cause?: unknown; errors?: unknown };
+  if (typeof code === 'string' && isDnsOrTlsCode(code)) return true;
+  if (isDnsOrTlsError(cause, depth + 1)) return true;
+  return err instanceof AggregateError && Array.isArray(errors) && errors.some((e) => isDnsOrTlsError(e, depth + 1));
 }
 
 function buildForm(p: ReportPreview, key: string, attachment?: ReportAttachment): FormData {
@@ -73,9 +84,10 @@ function buildForm(p: ReportPreview, key: string, attachment?: ReportAttachment)
 }
 
 async function readResult(res: Response): Promise<SendResult> {
+  const text = await res.text();
   let body: unknown;
   try {
-    body = JSON.parse(await res.text());
+    body = JSON.parse(text);
   } catch {
     body = undefined;
   }
@@ -93,6 +105,7 @@ export function createReportClient(cfg: ReportClientConfig) {
       headers: { 'User-Agent': 'Auffi-Backend' },
       body: buildForm(p, cfg.key, attachment),
       signal,
+      redirect: 'error',
     });
     return readResult(res);
   }

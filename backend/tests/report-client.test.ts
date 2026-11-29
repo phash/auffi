@@ -15,6 +15,9 @@ interface Seen {
 let server: Server;
 let base: string;
 let seen: Seen[] = [];
+let other: Server;
+let otherBase: string;
+let otherHits = 0;
 
 beforeAll(async () => {
   server = createServer((req, res) => {
@@ -32,6 +35,16 @@ beforeAll(async () => {
       seen.push(entry);
       const m = /__status=(\d{3}|slow)/.exec(entry.fields.title ?? '');
       if (m?.[1] === 'slow') return; // hang like protocol §12
+      if (entry.fields.title === '__status=stall') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.write('{"ref":');
+        return;
+      }
+      if (entry.fields.title === '__status=redirect') {
+        res.writeHead(307, { location: `${otherBase}/v1/reports` });
+        res.end();
+        return;
+      }
       const code = m ? Number(m[1]) : 201;
       if (code === 201) {
         res.writeHead(201, { 'content-type': 'application/json' });
@@ -53,15 +66,24 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  other = createServer((_req, res) => {
+    otherHits++;
+    res.writeHead(201, { 'content-type': 'application/json' });
+    res.end('{"ref":"leaked"}');
+  });
+  await new Promise<void>((r) => other.listen(0, '127.0.0.1', r));
+  otherBase = `http://127.0.0.1:${(other.address() as AddressInfo).port}`;
 });
 
 afterAll(() => {
   server.closeAllConnections();
   server.close();
+  other.close();
 });
 
 afterEach(() => {
   seen = [];
+  otherHits = 0;
 });
 
 function preview(title = 'Titel'): ReportPreview {
@@ -129,12 +151,51 @@ describe('report client', () => {
     expect(seen).toHaveLength(1);
   });
 
-  it('times out with status null and does not fall back', async () => {
+  it('times out with status null and makes exactly one call', async () => {
+    let calls = 0;
+    const fetchImpl: typeof fetch = (input, init) => {
+      calls++;
+      return fetch(input, init);
+    };
     const t0 = Date.now();
-    const r = await createReportClient({ ...cfg(), timeoutMs: 200 }).send(preview('__status=slow'));
+    const r = await createReportClient({ ...cfg(), timeoutMs: 200, fetchImpl }).send(preview('__status=slow'));
     expect(r).toEqual({ ok: false, status: null });
-    expect(Date.now() - t0).toBeLessThan(1500);
-    expect(seen).toHaveLength(1);
+    expect(Date.now() - t0).toBeLessThan(300);
+    expect(calls).toBe(1);
+  });
+
+  it('shares one deadline across a DNS failure and a hanging fallback', async () => {
+    const fetchImpl: typeof fetch = (input, init) => {
+      if (String(input).startsWith('https://nonexistent.invalid')) {
+        throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
+      }
+      return fetch(input, init);
+    };
+    const t0 = Date.now();
+    const r = await createReportClient({ ...cfg(), baseUrl: 'https://nonexistent.invalid', timeoutMs: 400, fetchImpl }).send(
+      preview('__status=slow'),
+    );
+    expect(r).toEqual({ ok: false, status: null });
+    expect(Date.now() - t0).toBeLessThan(600);
+  });
+
+  it('times out when the body stalls after the headers', async () => {
+    const t0 = Date.now();
+    const r = await createReportClient({ ...cfg(), timeoutMs: 300 }).send(preview('__status=stall'));
+    expect(r).toEqual({ ok: false, status: null });
+    expect(Date.now() - t0).toBeLessThan(450);
+  });
+
+  it('does not follow redirects and never contacts the redirect target', async () => {
+    let calls = 0;
+    const fetchImpl: typeof fetch = (input, init) => {
+      calls++;
+      return fetch(input, init);
+    };
+    const r = await createReportClient({ ...cfg(), fetchImpl }).send(preview('__status=redirect'));
+    expect(r).toEqual({ ok: false, status: null });
+    expect(otherHits).toBe(0);
+    expect(calls).toBe(1);
   });
 
   it('does not fall back on 5xx', async () => {
@@ -185,10 +246,72 @@ describe('report client', () => {
 
   it('never leaks the key into results', async () => {
     const fetchImpl: typeof fetch = () => {
-      throw new TypeError(`boom ${KEY}`);
+      throw Object.assign(new TypeError(`boom ${KEY}`), { cause: new Error(`inner ${KEY}`) });
     };
     const r = await createReportClient({ ...cfg(), fetchImpl }).send(preview());
+    expect(r).toEqual({ ok: false, status: null });
     expect(JSON.stringify(r)).not.toContain(KEY);
+  });
+
+  it('puts the key only into credential and ignores preview.credential', async () => {
+    const p = { ...preview(), credential: 'HINT-xyz' } as unknown as ReportPreview;
+    await createReportClient(cfg()).send(p);
+    const { credential, ...rest } = seen[0]!.fields;
+    expect(credential).toBe(KEY);
+    for (const v of Object.values(rest)) {
+      expect(v).not.toContain(KEY);
+      expect(v).not.toContain('HINT-xyz');
+    }
+  });
+
+  describe('fallback classification', () => {
+    const failing = (err: unknown, urls: string[]): typeof fetch => (input) => {
+      urls.push(String(input));
+      return Promise.reject(err);
+    };
+    const wrap = (code: string) => Object.assign(new TypeError('fetch failed'), { cause: { code } });
+
+    it.each([
+      'ENOTFOUND',
+      'EAI_AGAIN',
+      'EAI_FAIL',
+      'CERT_HAS_EXPIRED',
+      'ERR_TLS_CERT_ALTNAME_INVALID',
+      'ERR_SSL_WRONG_VERSION_NUMBER',
+      'SELF_SIGNED_CERT_IN_CHAIN',
+      'UNABLE_TO_GET_ISSUER_CERT',
+      'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+      'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+      'DEPTH_ZERO_SELF_SIGNED_CERT',
+    ])('falls back once on %s', async (code) => {
+      const urls: string[] = [];
+      await createReportClient({ ...cfg(), baseUrl: 'https://a.invalid', fetchImpl: failing(wrap(code), urls) }).send(preview());
+      expect(urls).toHaveLength(2);
+    });
+
+    it('finds the code three levels deep and inside AggregateError', async () => {
+      const deep = Object.assign(new TypeError('x'), { cause: { cause: { cause: { code: 'ENOTFOUND' } } } });
+      const agg = Object.assign(new TypeError('x'), { cause: new AggregateError([new Error('a'), { code: 'EAI_AGAIN' }]) });
+      for (const err of [deep, agg]) {
+        const urls: string[] = [];
+        await createReportClient({ ...cfg(), fetchImpl: failing(err, urls) }).send(preview());
+        expect(urls).toHaveLength(2);
+      }
+    });
+
+    it.each([
+      ['AbortError', new DOMException('aborted', 'AbortError')],
+      ['TimeoutError', new DOMException('timeout', 'TimeoutError')],
+      ['ECONNREFUSED', wrap('ECONNREFUSED')],
+      ['UND_ERR_SOCKET', wrap('UND_ERR_SOCKET')],
+      ['non-Error rejection', 'boom'],
+      ['cyclic cause', (() => { const e: Error = new Error('c'); e.cause = e; return e; })()],
+    ])('does not fall back on %s', async (_n, err) => {
+      const urls: string[] = [];
+      const r = await createReportClient({ ...cfg(), fetchImpl: failing(err, urls) }).send(preview());
+      expect(r).toEqual({ ok: false, status: null });
+      expect(urls).toHaveLength(1);
+    });
   });
 });
 
