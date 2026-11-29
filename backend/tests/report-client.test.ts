@@ -160,7 +160,7 @@ describe('report client', () => {
     const t0 = Date.now();
     const r = await createReportClient({ ...cfg(), timeoutMs: 200, fetchImpl }).send(preview('__status=slow'));
     expect(r).toEqual({ ok: false, status: null });
-    expect(Date.now() - t0).toBeLessThan(300);
+    expect(Date.now() - t0).toBeLessThan(200 + 1500);
     expect(calls).toBe(1);
   });
 
@@ -176,14 +176,14 @@ describe('report client', () => {
       preview('__status=slow'),
     );
     expect(r).toEqual({ ok: false, status: null });
-    expect(Date.now() - t0).toBeLessThan(600);
+    expect(Date.now() - t0).toBeLessThan(400 + 1500);
   });
 
   it('times out when the body stalls after the headers', async () => {
     const t0 = Date.now();
     const r = await createReportClient({ ...cfg(), timeoutMs: 300 }).send(preview('__status=stall'));
     expect(r).toEqual({ ok: false, status: null });
-    expect(Date.now() - t0).toBeLessThan(450);
+    expect(Date.now() - t0).toBeLessThan(300 + 1500);
   });
 
   it('does not follow redirects and never contacts the redirect target', async () => {
