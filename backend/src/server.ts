@@ -368,6 +368,7 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
   // fails the boot instead of the first report.
   const reportBaseUrl = parseReportBaseUrl(process.env.REPORT_BASE_URL);
   const reportKey = (process.env.REPORT_KEY ?? "").trim();
+  if (!reportKey) app.log.info("reporting disabled (REPORT_KEY empty)");
   registerReportRoutes(app, {
     client: reportKey
       ? createReportClient({ baseUrl: reportBaseUrl, fallbackUrl: REPORT_FALLBACK_URL, key: reportKey, timeoutMs: REPORT_TIMEOUT_MS })
