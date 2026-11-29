@@ -18,7 +18,9 @@
     "csp:sync": "tsx scripts/sync-csp-hashes.ts",
     "csp:check": "tsx scripts/sync-csp-hashes.ts --check",
     "tokens:sync": "tsx scripts/sync-tokens.ts",
-    "tokens:check": "tsx scripts/sync-tokens.ts --check"
+    "tokens:check": "tsx scripts/sync-tokens.ts --check",
+    "report-ui:sync": "tsx scripts/sync-report-ui.ts",
+    "report-ui:check": "tsx scripts/sync-report-ui.ts --check"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
