@@ -207,7 +207,7 @@ describe("applyMigrations against the real bundled migrations directory", () => 
     }
   });
 
-  it("drops the legacy feedback inbox and the audit rows that quoted it", async () => {
+  it("empties the legacy feedback inbox and its audit rows but keeps the table for a rollback", async () => {
     const { defaultMigrationsDir } = await import("../src/db.js");
     const db = openDb(":memory:");
     try {
@@ -234,11 +234,14 @@ describe("applyMigrations against the real bundled migrations directory", () => 
          VALUES (NULL, 'user.suspend', 'account', '1', 1)`,
       ).run();
 
-      expect(applyMigrations(db, defaultMigrationsDir()).applied).toEqual(["0016_drop_feedback.sql"]);
+      expect(applyMigrations(db, defaultMigrationsDir()).applied).toEqual(["0016_empty_feedback.sql"]);
 
+      // The previous image still deletes accounts through this table; dropping it waits for a later release.
       expect(
         db.prepare<[], { name: string }>("SELECT name FROM sqlite_master WHERE name = 'feedback'").get(),
-      ).toBeUndefined();
+      ).toEqual({ name: "feedback" });
+      expect(db.prepare<[], { n: number }>("SELECT COUNT(*) AS n FROM feedback").get()).toEqual({ n: 0 });
+      db.prepare("DELETE FROM accounts WHERE id = 1").run();
       expect(
         db.prepare<[], { target_type: string }>("SELECT target_type FROM audit_log").all(),
       ).toEqual([{ target_type: "account" }]);
