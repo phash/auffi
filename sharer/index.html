@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Auffi — Sharer</title>
+    <link rel="stylesheet" href="/report-dialog.css" />
   </head>
   <body>
     <div id="update-banner" class="update-banner" role="status" aria-live="polite">
@@ -321,6 +322,7 @@
         <div class="about-links">
           <button class="about-link" id="link-phash" type="button">phash.de</button>
           <button class="about-link" id="link-mrd" type="button">mr-development.de</button>
+          <button class="about-link" id="report-btn" type="button" data-auffi-report aria-haspopup="dialog">Problem melden</button>
         </div>
 
         <p class="about-donate-text">
@@ -340,6 +342,7 @@
       </div>
     </div>
 
+    <script src="/report-dialog.js" defer></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -3,7 +3,7 @@
 // the current route render immediately (no blocking on the network);
 // session.ts probes /api/me once in the background and again on every
 // auth transition (login/logout/…), and the onSessionChange handler
-// below keeps nav, admin route-gate, and feedback FAB in sync.
+// below keeps nav, admin route-gate, and the report contact email in sync.
 
 import {
   isAdminGatedPath,
@@ -11,8 +11,8 @@ import {
   visibleRoutes,
 } from "./admin-nav.js";
 import { BASE_PATH, createRouter, type Route } from "./router.js";
-import { installFeedbackFab } from "./components/feedback-fab.js";
 import { mountLogoutButton } from "./logout-button.js";
+import { mountReport, setReportContact } from "./report.js";
 import {
   isAdmin,
   isLoggedIn,
@@ -23,7 +23,6 @@ import {
 import { renderAccount } from "./views/account.js";
 import { renderAddDevice } from "./views/add-device.js";
 import { renderAdmin403 } from "./views/admin-403.js";
-import { renderAdminFeedback } from "./views/admin-feedback.js";
 import { renderAdminOverview } from "./views/admin-overview.js";
 import { renderAdminStats } from "./views/admin-stats.js";
 import { renderAdminUserDetail } from "./views/admin-user-detail.js";
@@ -67,9 +66,9 @@ const routes: Route[] = [
   // link from the nav. Backend's requireAdmin remains the real gate.
   //
   // Single "Admin" top-nav entry → /admin landing page. From there
-  // the user navigates to /admin/users, /admin/stats, /admin/feedback
+  // the user navigates to /admin/users and /admin/stats
   // via inline quick-nav. Keeps the top-bar tidy (1 admin link instead
-  // of 4).
+  // of 3).
   {
     pattern: "/admin",
     navLabel: "Admin",
@@ -85,11 +84,6 @@ const routes: Route[] = [
     pattern: "/admin/users/:id",
     adminOnly: true,
     render: renderAdminUserDetail,
-  },
-  {
-    pattern: "/admin/feedback",
-    adminOnly: true,
-    render: renderAdminFeedback,
   },
   {
     pattern: "/admin/stats",
@@ -123,6 +117,7 @@ function bootstrap(rootEl: HTMLElement): void {
   // pages; admin routes show a placeholder until the session probe
   // below lands and the onSessionChange handler re-renders them.
   const nav = buildNav(routes, isAdmin());
+  mountReport();
 
   // Mount "Abmelden" in the topbar-meta row (right side, next to the viewer
   // link) — it shows itself whenever the session is logged-in, so
@@ -146,7 +141,7 @@ function bootstrap(rootEl: HTMLElement): void {
   });
   updateActiveNav(nav, window.location.pathname);
 
-  // Keep nav, admin route-gate, and feedback FAB in sync with the
+  // Keep nav, admin route-gate, and the report contact in sync with the
   // session. Fires on every auth transition (boot probe landing,
   // login, logout, …) — the router re-renders only when the admin
   // flag actually flipped or the current route is admin-gated (its
@@ -156,7 +151,7 @@ function bootstrap(rootEl: HTMLElement): void {
   onSessionChange((session) => {
     buildNav(routes, session.admin);
     updateActiveNav(nav, window.location.pathname);
-    installFeedbackFab(session.loggedIn);
+    setReportContact(session.email);
     if (session.admin !== wasAdmin || isAdminGatedPath(routes, window.location.pathname)) {
       router.refresh();
     }

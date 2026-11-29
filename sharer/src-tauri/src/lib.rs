@@ -15,6 +15,7 @@ mod nat_traversal;
 mod outbound;
 mod protocol;
 mod pw_check;
+mod report_cmd;
 mod rtp_clock;
 mod signaling;
 mod tls_roots;
@@ -2025,7 +2026,10 @@ pub fn run() {
             unattended_cmd::unattended_stop,
             unattended_cmd::unattended_is_active,
             unattended_cmd::unattended_confirm,
-            unattended_cmd::unattended_submit_feedback,
+            report_cmd::report_preview,
+            report_cmd::report_send,
+            report_cmd::report_log_tail,
+            report_cmd::report_save_file,
             update_check::check_for_update,
             set_debug_logging,
             get_debug_logging,
@@ -2218,6 +2222,7 @@ mod tests {
                 "https://buymeacoffee.com/phash",
                 "https://mr-development.de",
                 "https://phash.de",
+                "https://praxiszeit.mr-development.de/app/bugs[?]product=auffi",
                 "https://www.paypal.com/paypalme/mroedig",
             ]
         );

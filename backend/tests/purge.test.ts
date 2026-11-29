@@ -145,39 +145,6 @@ describe("runPurge", () => {
     expect(rest).toEqual(["c", "d"]);
   });
 
-  // SQLite's SQLITE_MAX_VARIABLE_NUMBER is 32766. The audit cascade bound
-  // one variable per purged feedback id, so once a backlog (scheduler
-  // outage, spam wave) crossed that, `prepare` threw before the feedback
-  // DELETE ran — nothing purged, onError every 6 h, the disclosed retention
-  // silently unenforced until someone intervened by hand.
-  it("purges a feedback backlog far beyond the SQL-variable limit in one pass, cascade included", () => {
-    db.prepare(
-      "INSERT INTO accounts (id, email, password_hash, created_at) VALUES (11, 'bulk@test', 'x', ?)",
-    ).run(now);
-    const insertFeedback = db.prepare(
-      `INSERT INTO feedback (id, account_id, source, category, rating, body, created_at, resolved_at)
-       VALUES (?, 11, 'dashboard', 'other', 3, 'stale', ?, ?)`,
-    );
-    const insertAudit = db.prepare(
-      "INSERT INTO audit_log (admin_id, action, target_type, target_id, created_at) VALUES (1, 'feedback.resolve', 'feedback', ?, ?)",
-    );
-    const N = 33_000;
-    db.transaction(() => {
-      for (let i = 1; i <= N; i++) {
-        insertFeedback.run(i, now - 400 * DAY, now - 400 * DAY);
-        if (i % 1000 === 0) insertAudit.run(String(i), now - 10 * DAY);
-      }
-    })();
-
-    const rep = runPurge(db, now);
-    expect(rep.feedback).toBe(N);
-    expect(rep.feedbackAuditCascade).toBe(N / 1000);
-    expect(db.prepare<[], { c: number }>("SELECT COUNT(*) AS c FROM feedback").get()!.c).toBe(0);
-    expect(
-      db.prepare<[], { c: number }>("SELECT COUNT(*) AS c FROM audit_log WHERE target_type = 'feedback'").get()!.c,
-    ).toBe(0);
-  });
-
   // Signup inserts the account row with email_verified_at = NULL and the
   // verify mail promises "ohne Bestätigung wird das Konto automatisch
   // gelöscht" — nothing implemented that, so a typo-signup (or a stranger
@@ -247,134 +214,8 @@ describe("runPurge", () => {
       auditLog: 0,
       codeEvents: 0,
       rateLimitBuckets: 0,
-      feedback: 0,
-      feedbackAuditCascade: 0,
       unverifiedAccounts: 0,
     });
-  });
-
-  // gh #39 + Security-Review L-1 (2026-05-14): feedback rows must
-  // age out — resolved ones after 1 y, open ones after 2 y.
-  it("hard-deletes resolved feedback past `feedbackResolvedMs` and stale open feedback past `feedbackOpenMaxMs`", () => {
-    // Account-row required for the FK.
-    db.prepare(
-      "INSERT INTO accounts (id, email, password_hash, created_at) VALUES (10, 'feedback@test', 'x', ?)",
-    ).run(now);
-
-    const insert = db.prepare(
-      `INSERT INTO feedback
-         (account_id, source, category, rating, body, created_at, resolved_at)
-       VALUES (10, 'dashboard', 'feature', 4, ?, ?, ?)`,
-    );
-
-    // Resolved 13 months ago → deletes (> 1 y).
-    insert.run("old-resolved", now - 400 * DAY, now - 400 * DAY);
-    // Resolved 6 months ago → keeps (< 1 y).
-    insert.run("recent-resolved", now - 180 * DAY, now - 180 * DAY);
-    // Open since 3 years ago → deletes (> 2 y).
-    insert.run("ancient-open", now - 3 * 365 * DAY, null);
-    // Open since 6 months ago → keeps (< 2 y).
-    insert.run("recent-open", now - 180 * DAY, null);
-
-    const report = runPurge(db, now);
-    expect(report.feedback).toBe(2);
-
-    const survivors = db
-      .prepare<[], { body: string }>("SELECT body FROM feedback ORDER BY body")
-      .all()
-      .map((r) => r.body);
-    expect(survivors).toEqual(["recent-open", "recent-resolved"]);
-  });
-
-  it("cascade-purges audit_log entries about feedback rows being purged (DSGVO-M2 fix)", () => {
-    db.prepare(
-      "INSERT INTO accounts (id, email, password_hash, created_at, admin) VALUES (12, 'cascade@test', 'x', ?, 1)",
-    ).run(now);
-    db.prepare(
-      `INSERT INTO feedback
-         (id, account_id, source, category, rating, body, created_at, resolved_at)
-       VALUES (777, 12, 'dashboard', 'feature', 4, 'old-with-audit', ?, ?)`,
-    ).run(now - 400 * DAY, now - 400 * DAY);
-    // Two audit_log rows about that feedback — these should cascade.
-    const auditInsert = db.prepare(
-      `INSERT INTO audit_log
-         (admin_id, action, target_type, target_id, before_json, after_json, created_at, viewer_ip_prefix)
-       VALUES (12, ?, 'feedback', '777', ?, ?, ?, 'xxx')`,
-    );
-    // Use audit timestamps INSIDE the auditLogMs window (1 y) so the
-    // aging purge doesn't sweep them first — we want to verify the
-    // cascade path explicitly, not get the right count by accident.
-    auditInsert.run("feedback.resolve", '{"body":"old-with-audit"}', '{"resolved_at":1}', now - 100 * DAY);
-    auditInsert.run("feedback.reply", '{"reply_body":null}', '{"reply_body":"answer"}', now - 50 * DAY);
-    // Plus an UNRELATED audit row (different target) — must NOT cascade.
-    db.prepare(
-      `INSERT INTO audit_log
-         (admin_id, action, target_type, target_id, before_json, after_json, created_at, viewer_ip_prefix)
-       VALUES (12, 'user.suspend', 'account', '99', NULL, NULL, ?, 'xxx')`,
-    ).run(now - 100 * DAY);
-
-    const report = runPurge(db, now);
-    expect(report.feedback).toBe(1);
-    expect(report.feedbackAuditCascade).toBe(2);
-    // The unrelated account-targeted row survived (would be swept by
-    // auditLogMs=1y aging, not by feedback cascade).
-    const surviving = db
-      .prepare<[], { target_type: string; target_id: string }>(
-        "SELECT target_type, target_id FROM audit_log WHERE created_at > 0",
-      )
-      .all();
-    expect(surviving).toContainEqual({ target_type: "account", target_id: "99" });
-    expect(surviving.find((r) => r.target_type === "feedback")).toBeUndefined();
-  });
-
-  it("purges content-carrying audit rows whose feedback is already gone, keeps content-free delete records", () => {
-    db.prepare(
-      `INSERT INTO feedback (id, account_id, source, category, rating, body, created_at)
-       VALUES (5, 1, 'dashboard', 'bug', 3, 'still-here', ?)`,
-    ).run(now - DAY);
-    const auditInsert = db.prepare(
-      `INSERT INTO audit_log (admin_id, action, target_type, target_id, before_json, after_json, created_at)
-       VALUES (1, ?, 'feedback', ?, ?, NULL, ?)`,
-    );
-    // Feedback 888 vanished with its account (FK cascade) — its audit rows
-    // were left behind with the body.
-    auditInsert.run("feedback.resolve", "888", '{"body":"orphaned-text"}', now - DAY);
-    // A pre-0.7.2 deletion record still carries body + email.
-    auditInsert.run("feedback.delete", "889", '{"body":"legacy-text","account_email":"x@y"}', now - DAY);
-    // The current deletion record carries no content and stays.
-    auditInsert.run("feedback.delete", "890", '{"id":890,"category":"bug","rating":2}', now - DAY);
-    auditInsert.run("feedback.resolve", "5", '{"body":"still-here"}', now - DAY);
-
-    const report = runPurge(db, now);
-    expect(report.feedbackAuditCascade).toBe(2);
-    const left = db
-      .prepare<[], { target_id: string }>(
-        "SELECT target_id FROM audit_log WHERE target_type = 'feedback' ORDER BY target_id",
-      )
-      .all()
-      .map((r) => r.target_id);
-    expect(left).toEqual(["5", "890"]);
-  });
-
-  it("custom feedback retention windows override the default", () => {
-    db.prepare(
-      "INSERT INTO accounts (id, email, password_hash, created_at) VALUES (11, 'fb-custom@test', 'x', ?)",
-    ).run(now);
-    db.prepare(
-      `INSERT INTO feedback
-         (account_id, source, category, rating, body, created_at, resolved_at)
-       VALUES (11, 'sharer', 'bug', 2, 'two-days-resolved', ?, ?)`,
-    ).run(now - 2 * DAY, now - 2 * DAY);
-
-    // Default 1-year window — survives.
-    expect(runPurge(db, now).feedback).toBe(0);
-    // 1-day window — purged.
-    expect(
-      runPurge(db, now, {
-        ...DEFAULT_RETENTION,
-        feedbackResolvedMs: 1 * DAY,
-      }).feedback,
-    ).toBe(1);
   });
 
   it("respects custom retention windows", () => {
@@ -412,7 +253,7 @@ describe("runPurge", () => {
 });
 
 // server.ts only logs a pass when the total is non-zero. A hand-written sum
-// silently dropped codeEvents + feedbackAuditCascade, so a 6-hour pass that
+// silently dropped codeEvents, so a 6-hour pass that
 // aged out only code_events — the common case in prod — never surfaced in
 // `docker logs`. The total must cover every field, present and future.
 describe("purgeReportTotal", () => {
@@ -426,8 +267,6 @@ describe("purgeReportTotal", () => {
     auditLog: 0,
     codeEvents: 0,
     rateLimitBuckets: 0,
-    feedback: 0,
-    feedbackAuditCascade: 0,
     unverifiedAccounts: 0,
   };
 
@@ -435,10 +274,9 @@ describe("purgeReportTotal", () => {
     expect(purgeReportTotal(empty)).toBe(0);
   });
 
-  it("counts codeEvents and feedbackAuditCascade like every other field", () => {
+  it("counts codeEvents like every other field", () => {
     expect(purgeReportTotal({ ...empty, codeEvents: 3 })).toBe(3);
-    expect(purgeReportTotal({ ...empty, feedbackAuditCascade: 2 })).toBe(2);
-    expect(purgeReportTotal({ ...empty, sessions: 1, feedback: 4, codeEvents: 5 })).toBe(10);
+    expect(purgeReportTotal({ ...empty, sessions: 1, unverifiedAccounts: 4, codeEvents: 5 })).toBe(10);
   });
 });
 

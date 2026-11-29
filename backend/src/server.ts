@@ -15,8 +15,8 @@ import { registerMeRoutes } from "./account/me.js";
 import { registerDeviceRoutes } from "./devices/handlers.js";
 import { registerAdminUsersRoutes } from "./admin/users.js";
 import { registerAdminStatsRoutes } from "./admin/stats.js";
-import { registerAdminFeedbackRoutes } from "./admin/feedback.js";
-import { registerFeedbackRoutes } from "./feedback/handlers.js";
+import { registerReportRoutes } from "./report/handlers.js";
+import { createReportClient, parseReportBaseUrl, REPORT_FALLBACK_URL } from "./report/client.js";
 import { registerDownloadRoutes } from "./downloads/handlers.js";
 import { bootstrapInitialAdmin } from "./admin/bootstrap.js";
 import { UnattendedRegistry } from "./unattended.js";
@@ -59,6 +59,9 @@ export type ServerConfig = {
  * `SESSION_TTL_MS` env can lower it but MUST NOT be able to raise it — an
  * oversized/misconfigured value is clamped here, not trusted.
  */
+// Total budget for one upstream report incl. the DNS/TLS fallback (mrd-report-1 §12); never configurable above this.
+const REPORT_TIMEOUT_MS = 15_000;
+
 export const CODE_TTL_HARD_CAP_MS = 10 * 60 * 1000;
 
 function envNumber(key: string, fallback: number): number {
@@ -87,10 +90,6 @@ function readEnvConfig() {
     // CPU exhaustion attempts.
     bearerAuthRateLimitWindowMs: envNumber("BEARER_AUTH_RATE_LIMIT_WINDOW_MS", 60_000),
     bearerAuthRateLimitMax: envNumber("BEARER_AUTH_RATE_LIMIT_MAX", 10),
-    // Separate, tighter cap for the argon2-bearing sharer-Bearer branch of
-    // POST /api/feedback. A human submits feedback a handful of times at most.
-    feedbackBearerRateLimitWindowMs: envNumber("FEEDBACK_BEARER_RATE_LIMIT_WINDOW_MS", 60_000),
-    feedbackBearerRateLimitMax: envNumber("FEEDBACK_BEARER_RATE_LIMIT_MAX", 5),
     // Ad-hoc /signal sockets: deadline for register/join, and how many one
     // address may hold open at once (signaling.ts DEFAULT_SOCKET_LIMITS).
     signalRoleDeadlineMs: envNumber("SIGNAL_ROLE_DEADLINE_MS", DEFAULT_SOCKET_LIMITS.roleDeadlineMs),
@@ -257,11 +256,11 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
 
   // Sec H-1: per-IP cap on WSS Bearer-auth attempts (argon2-DoS gate).
   const bearerCounts: Map<string, RateLimitEntry> = new Map();
-  // Same idea for the feedback route's sharer-Bearer (argon2) branch. Declared
-  // here (not inside registerFeedbackRoutes) so it can be swept alongside the
-  // signaling maps below — otherwise it would grow one entry per source IP for
-  // the process lifetime.
-  const feedbackBearerCounts: Map<string, RateLimitEntry> = new Map();
+  // Report-route buckets are declared here (not inside registerReportRoutes)
+  // so they are swept alongside the signaling maps below — otherwise they
+  // would grow one entry per source IP for the process lifetime.
+  const reportSendCounts: Map<string, RateLimitEntry> = new Map();
+  const reportPreviewCounts: Map<string, RateLimitEntry> = new Map();
   const countryLookup = openCountryDb(process.env.GEOIP_DB_PATH);
   // Built up-front (not at the registerTurnEndpoint call below) so the
   // signaling handler can mint the SAME ephemeral credentials for
@@ -299,7 +298,7 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
 
   const sweepHandle = setInterval(() => {
     const now = Date.now();
-    for (const map of [attemptCounts, registerCounts, bearerCounts, feedbackBearerCounts]) {
+    for (const map of [attemptCounts, registerCounts, bearerCounts, reportSendCounts, reportPreviewCounts]) {
       for (const [key, entry] of map) {
         if (entry.resetAt < now) map.delete(key);
       }
@@ -350,7 +349,7 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
   // the volume-mounted default at /var/lib/auffi/auffi.db) and apply
   // migrations every boot — idempotent if no new files appear.
 
-  const { mailer, accountMailer, feedbackMailer } = mailerFromEnv();
+  const { mailer, accountMailer } = mailerFromEnv();
 
   decorateRequireSession(app, db);
   decorateRequireAdmin(app, db);
@@ -364,13 +363,19 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
   });
   registerAdminUsersRoutes(app, db, unattendedRegistry);
   registerAdminStatsRoutes(app, db);
-  registerAdminFeedbackRoutes(app, db, feedbackMailer);
-  registerFeedbackRoutes(app, db, {
-    bearerRateLimit: {
-      windowMs: env.feedbackBearerRateLimitWindowMs,
-      max: env.feedbackBearerRateLimitMax,
-    },
-    bearerCounts: feedbackBearerCounts,
+  // Empty REPORT_KEY = reporting off (self-hosted forks never report into the
+  // MRD tracker by default). The base URL is validated either way so a typo
+  // fails the boot instead of the first report.
+  const reportBaseUrl = parseReportBaseUrl(process.env.REPORT_BASE_URL);
+  const reportKey = (process.env.REPORT_KEY ?? "").trim();
+  if (!reportKey) app.log.info("reporting disabled (REPORT_KEY empty)");
+  registerReportRoutes(app, {
+    client: reportKey
+      ? createReportClient({ baseUrl: reportBaseUrl, fallbackUrl: REPORT_FALLBACK_URL, key: reportKey, timeoutMs: REPORT_TIMEOUT_MS })
+      : null,
+    buildSha: process.env.AUFFI_BUILD_SHA?.trim() || "dev",
+    sendCounts: reportSendCounts,
+    previewCounts: reportPreviewCounts,
   });
   registerDownloadRoutes(app, db);
 
@@ -386,7 +391,7 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
   // Periodic retention purge (gh #19), every 6 h — see `runPurge` for the
   // exact table list (expired sessions / pairings / mail tokens, aged
   // connection_log / audit_log / code_events, recovered rate-limit
-  // buckets, feedback + its audit cascade).
+  // buckets, abandoned signups).
   // Default: on for production (owns its own DB), off for tests
   // (injected handle), with an explicit `startPurgeScheduler` opt
   // for cases that need the other side (CQ M-31).

@@ -196,7 +196,7 @@ Aus dem Security-Review vom 2026-05-13 ([`docs/security-review-2026-05.md`](secu
 | Channel | Algorithmus | Verified im Code |
 |---|---|---|
 | Sharer ↔ Backend (Signaling-WSS) | TLS 1.2/1.3 via `tokio-tungstenite` + rustls; Trust = OS-Zertifikatsspeicher **plus** gebündelte Mozilla-Roots (`webpki-roots`), zusammengeführt | [`sharer/src-tauri/src/tls_roots.rs`](../sharer/src-tauri/src/tls_roots.rs) `connector()` |
-| Sharer ↔ Backend (REST: TURN-Creds, Pairing, Feedback, Update-Check) | TLS 1.2/1.3 via `reqwest` + rustls, auf denselben zusammengeführten Trust-Anchors | [`sharer/src-tauri/src/tls_roots.rs`](../sharer/src-tauri/src/tls_roots.rs) `http_client()` |
+| Sharer ↔ Backend (REST: TURN-Creds, Pairing, Problem melden, Update-Check) | TLS 1.2/1.3 via `reqwest` + rustls, auf denselben zusammengeführten Trust-Anchors | [`sharer/src-tauri/src/tls_roots.rs`](../sharer/src-tauri/src/tls_roots.rs) `http_client()` |
 | Viewer ↔ Backend (Signaling) | TLS via Caddy → Backend | [`caddy/Caddyfile`](../caddy/Caddyfile) |
 | **Viewer ↔ Sharer (Media + Data)** | **DTLS-SRTP, mandatory** | webrtc-rs default; die `SettingEngine` in [`sharer/src-tauri/src/webrtc_peer.rs`](../sharer/src-tauri/src/webrtc_peer.rs) setzt nur mDNS-Modus/-IP und NAT-1:1-IPs, nichts an DTLS |
 | Sharer/Viewer ↔ coturn (TURNS) | TLS ≥ 1.2 auf Port 5349, **von coturn selbst terminiert** (nicht von Caddy). Caddy stellt nur das Let's-Encrypt-Zertifikat aus, coturn liest es aus dem Caddy-Datenvolume (im Cluster-Betrieb kopiert der `cert-stage.sh`-Sidecar es bei jeder Erneuerung nach, `entrypoint.sh` lädt es per SIGUSR2 neu) | [`coturn/turnserver.conf.tmpl`](../coturn/turnserver.conf.tmpl) `tls-listening-port`, `cipher-list`, `cert`/`pkey` |

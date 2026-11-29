@@ -103,10 +103,9 @@ async function request<T>(
   if (res.ok) {
     return { ok: true, data: (body as T) ?? (undefined as unknown as T) };
   }
-  // 429 bodies differ by source: the per-route caps answer with
-  // @fastify/rate-limit's default { error: "Too Many Requests", … }, while
-  // /api/feedback's Bearer-auth cap sends { error: "rate-limited", … }.
-  // Normalise by status so views see one code and German copy.
+  // 429 bodies differ by source ({ error: "Too Many Requests", … } from
+  // @fastify/rate-limit vs. { error: "rate-limited", … } from the in-house
+  // limiter). Normalise by status so views see one code and German copy.
   if (res.status === 429) {
     return { ok: false, status: 429, code: "rate-limit", message: RATE_LIMIT_MESSAGE };
   }
@@ -321,96 +320,6 @@ export function listConnectionLog(
     `/api/devices/${encodeURIComponent(deviceId)}/log` +
     (qs.toString().length > 0 ? `?${qs}` : "");
   return request(path, { method: "GET" });
-}
-
-// ── Feedback (gh #39) ─────────────────────────────────────────────
-
-export type FeedbackCategory = "bug" | "feature" | "praise" | "other";
-export type FeedbackSource = "dashboard" | "sharer" | "viewer";
-
-export interface FeedbackSubmission {
-  source: FeedbackSource;
-  category: FeedbackCategory;
-  rating: number;
-  body: string;
-}
-
-export function submitFeedback(
-  payload: FeedbackSubmission,
-): Promise<ApiResult<{ ok: true }>> {
-  return request("/api/feedback", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
-// ── Admin feedback (gh #39) ───────────────────────────────────────
-
-export interface AdminFeedbackRow {
-  id: number;
-  accountId: number;
-  accountEmail: string;
-  source: FeedbackSource;
-  category: FeedbackCategory;
-  rating: number;
-  body: string;
-  userAgentHint: string | null;
-  createdAt: number;
-  resolvedAt: number | null;
-  replyBody: string | null;
-  repliedAt: number | null;
-  repliedBy: number | null;
-  replySentAt: number | null;
-}
-
-export interface AdminFeedbackPage {
-  items: AdminFeedbackRow[];
-  nextCursor: number | null;
-}
-
-export function listAdminFeedback(opts: {
-  status?: "open" | "resolved" | "all";
-  cursor?: number;
-  limit?: number;
-} = {}): Promise<ApiResult<AdminFeedbackPage>> {
-  const qs = new URLSearchParams();
-  qs.set("status", opts.status ?? "open");
-  if (opts.cursor !== undefined) qs.set("cursor", String(opts.cursor));
-  if (opts.limit !== undefined) qs.set("limit", String(opts.limit));
-  return request(`/api/admin/feedback?${qs}`, { method: "GET" });
-}
-
-export function patchAdminFeedback(
-  id: number,
-  resolved: boolean,
-): Promise<ApiResult<{ ok: true; resolvedAt: number | null }>> {
-  return request(`/api/admin/feedback/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify({ resolved }),
-  });
-}
-
-/** Backend answers 204 with no body. */
-export function deleteAdminFeedback(id: number): Promise<ApiResult<void>> {
-  return request(`/api/admin/feedback/${id}`, { method: "DELETE" });
-}
-
-/**
- * Reply to a feedback row. The backend persists the reply (so a SMTP
- * outage doesn't lose the typed text) and tries to send the email; the
- * response reports both `replyAt` (always set on 200) and `sentAt`
- * (null if SMTP failed — see `sendError`).
- */
-export function replyAdminFeedback(
-  id: number,
-  reply: string,
-): Promise<
-  ApiResult<{ ok: true; replyAt: number; sentAt: number | null; sendError?: string }>
-> {
-  return request(`/api/admin/feedback/${id}/reply`, {
-    method: "POST",
-    body: JSON.stringify({ reply }),
-  });
 }
 
 // ── Admin Stats ─────────────────────────────────────────────────────

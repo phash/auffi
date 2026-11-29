@@ -4,7 +4,6 @@ import { BASE_PATH, type RouteRenderer } from "../src/router.js";
 import { _resetSessionForTests, isAdmin, isLoggedIn, refreshSession } from "../src/session.js";
 import { renderAccount } from "../src/views/account.js";
 import { renderAddDevice } from "../src/views/add-device.js";
-import { renderAdminFeedback } from "../src/views/admin-feedback.js";
 import { renderAdminOverview } from "../src/views/admin-overview.js";
 import { renderAdminStats } from "../src/views/admin-stats.js";
 import { renderAdminUserDetail } from "../src/views/admin-user-detail.js";
@@ -51,7 +50,6 @@ describe("expired session on an authed view", () => {
     ["admin/stats", renderAdminStats, {}],
     ["admin/users", renderAdminUsers, {}],
     ["admin/users/:id", renderAdminUserDetail, { id: "7" }],
-    ["admin/feedback", renderAdminFeedback, {}],
   ])("%s redirects to /login and drops the cached admin session", async (path, render, params) => {
     _setApiClientForTests({
       base: "",
@@ -117,23 +115,6 @@ const ADMIN_USER = {
   recent_audits: [],
 };
 
-const FEEDBACK = {
-  id: 1,
-  accountId: 7,
-  accountEmail: "user@example.com",
-  source: "dashboard",
-  category: "bug",
-  rating: 4,
-  body: "Feedback",
-  userAgentHint: null,
-  createdAt: 1_700_000_000_000,
-  resolvedAt: null,
-  replyBody: null,
-  repliedAt: null,
-  repliedBy: null,
-  replySentAt: null,
-};
-
 /** Loads answer 200 until the first mutation; from then on the session is gone. */
 function backendThatExpiresOnMutation(): void {
   let expired = false;
@@ -149,7 +130,6 @@ function backendThatExpiresOnMutation(): void {
       if (url === "/api/me") return jsonResponse(ME);
       if (url === "/api/devices") return jsonResponse({ items: [DEVICE] });
       if (url.startsWith("/api/admin/users/")) return jsonResponse(ADMIN_USER);
-      if (url.startsWith("/api/admin/feedback")) return jsonResponse({ items: [FEEDBACK], nextCursor: null });
       throw new Error(`unexpected ${method} ${url}`);
     }) as unknown as typeof fetch,
   });
@@ -227,19 +207,6 @@ describe("expired session on a mutation", () => {
       button("Löschen").click();
       confirmWithTypedReason();
     }],
-    ["admin feedback toggle", "admin/feedback", renderAdminFeedback, {}, async () => {
-      button("Erledigen").click();
-    }],
-    ["admin feedback delete", "admin/feedback", renderAdminFeedback, {}, async () => {
-      button("Löschen").click();
-      await flush();
-      confirmStyledDialog();
-    }],
-    ["admin feedback reply", "admin/feedback", renderAdminFeedback, {}, async () => {
-      button("Antworten").click();
-      (document.querySelector("textarea") as HTMLTextAreaElement).value = "Danke!";
-      button("Senden").click();
-    }],
   ])("%s redirects to /login and drops the cached session", async (_name, path, render, params, act) => {
     backendThatExpiresOnMutation();
     await refreshSession();
@@ -295,7 +262,6 @@ function backendWithRevokedAdmin(onlyMutations: boolean): void {
         return jsonResponse({ error: "admin-required", message: "admin privileges required" }, 403);
       }
       if (url.startsWith("/api/admin/users/")) return jsonResponse(ADMIN_USER);
-      if (url.startsWith("/api/admin/feedback")) return jsonResponse({ items: [FEEDBACK], nextCursor: null });
       throw new Error(`unexpected ${method} ${url}`);
     }) as unknown as typeof fetch,
   });
@@ -329,7 +295,6 @@ describe("admin rights revoked while the dashboard is open", () => {
     ["admin/stats", renderAdminStats, {}],
     ["admin/users", renderAdminUsers, {}],
     ["admin/users/:id", renderAdminUserDetail, { id: "7" }],
-    ["admin/feedback", renderAdminFeedback, {}],
   ])("a 403 on loading %s re-probes and drops the cached admin flag", async (path, render, params) => {
     await startAsAdmin();
     backendWithRevokedAdmin(false);
@@ -343,14 +308,6 @@ describe("admin rights revoked while the dashboard is open", () => {
     ["admin user action", "admin/users/7", renderAdminUserDetail, { id: "7" }, async () => {
       button("Suspendieren").click();
       confirmWithTypedReason();
-    }],
-    ["admin feedback toggle", "admin/feedback", renderAdminFeedback, {}, async () => {
-      button("Erledigen").click();
-    }],
-    ["admin feedback reply", "admin/feedback", renderAdminFeedback, {}, async () => {
-      button("Antworten").click();
-      (document.querySelector("textarea") as HTMLTextAreaElement).value = "Danke!";
-      button("Senden").click();
     }],
   ])("a 403 on %s re-probes and drops the cached admin flag", async (_name, path, render, params, act) => {
     await startAsAdmin();

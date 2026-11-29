@@ -54,7 +54,7 @@ describe("session", () => {
       ) as unknown as typeof fetch,
     });
     await refreshSession();
-    expect(seen).toEqual([{ loggedIn: false, admin: false }]);
+    expect(seen).toEqual([{ loggedIn: false, admin: false, email: null }]);
     expect(sessionResolved()).toBe(true);
     await refreshSession(); // resolved + unchanged: silent
     expect(seen).toHaveLength(1);
@@ -66,7 +66,7 @@ describe("session", () => {
       fetch: vi.fn(async () => jsonResponse(ME_ADMIN)) as unknown as typeof fetch,
     });
     const state = await refreshSession();
-    expect(state).toEqual({ loggedIn: true, admin: true });
+    expect(state).toEqual({ loggedIn: true, admin: true, email: "admin@example.com" });
     expect(isLoggedIn()).toBe(true);
     expect(isAdmin()).toBe(true);
   });
@@ -76,7 +76,7 @@ describe("session", () => {
       base: "",
       fetch: vi.fn(async () => jsonResponse(ME_USER)) as unknown as typeof fetch,
     });
-    expect(await refreshSession()).toEqual({ loggedIn: true, admin: false });
+    expect(await refreshSession()).toEqual({ loggedIn: true, admin: false, email: "admin@example.com" });
   });
 
   it("collapses 401 and network errors into anonymous", async () => {
@@ -86,7 +86,7 @@ describe("session", () => {
         jsonResponse({ error: "unauthorized", message: "x" }, 401),
       ) as unknown as typeof fetch,
     });
-    expect(await refreshSession()).toEqual({ loggedIn: false, admin: false });
+    expect(await refreshSession()).toEqual({ loggedIn: false, admin: false, email: null });
 
     _setApiClientForTests({
       base: "",
@@ -94,7 +94,7 @@ describe("session", () => {
         throw new Error("offline");
       }) as unknown as typeof fetch,
     });
-    expect(await refreshSession()).toEqual({ loggedIn: false, admin: false });
+    expect(await refreshSession()).toEqual({ loggedIn: false, admin: false, email: null });
   });
 
   it("after the first probe, notifies listeners only when the probed state actually changes", async () => {
@@ -117,7 +117,7 @@ describe("session", () => {
     });
     await refreshSession(); // → logged-in admin: one event
     await refreshSession(); // unchanged: no second event
-    expect(seen).toEqual([{ loggedIn: true, admin: true }]);
+    expect(seen).toEqual([{ loggedIn: true, admin: true, email: "admin@example.com" }]);
   });
 
   it("fires on logout (logged-in → anonymous)", async () => {
@@ -136,7 +136,7 @@ describe("session", () => {
       ) as unknown as typeof fetch,
     });
     await refreshSession();
-    expect(seen).toEqual([{ loggedIn: false, admin: false }]);
+    expect(seen).toEqual([{ loggedIn: false, admin: false, email: null }]);
   });
 
   it("unsubscribe stops further notifications", async () => {

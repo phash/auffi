@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openDb, applyMigrations, type Db } from "../src/db.js";
@@ -202,6 +202,49 @@ describe("applyMigrations against the real bundled migrations directory", () => 
       // Running again on the same DB applies nothing new.
       const second = applyMigrations(db, defaultMigrationsDir());
       expect(second.applied).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("empties the legacy feedback inbox and its audit rows but keeps the table for a rollback", async () => {
+    const { defaultMigrationsDir } = await import("../src/db.js");
+    const db = openDb(":memory:");
+    try {
+      const upToPrevious = mkdtempSync(join(tmpdir(), "auffi-mig-real-"));
+      try {
+        for (const f of readdirSync(defaultMigrationsDir()).filter((n) => n < "0016")) {
+          copyFileSync(join(defaultMigrationsDir(), f), join(upToPrevious, f));
+        }
+        applyMigrations(db, upToPrevious);
+      } finally {
+        rmSync(upToPrevious, { recursive: true, force: true });
+      }
+      db.prepare("INSERT INTO accounts (id, email, password_hash, created_at) VALUES (1, 'a@test', 'x', 1)").run();
+      db.prepare(
+        `INSERT INTO feedback (account_id, source, category, rating, body, created_at)
+         VALUES (1, 'dashboard', 'bug', 3, 'quoted-text', 1)`,
+      ).run();
+      db.prepare(
+        `INSERT INTO audit_log (admin_id, action, target_type, target_id, before_json, created_at)
+         VALUES (NULL, 'feedback.resolve', 'feedback', '1', '{"body":"quoted-text"}', 1)`,
+      ).run();
+      db.prepare(
+        `INSERT INTO audit_log (admin_id, action, target_type, target_id, created_at)
+         VALUES (NULL, 'user.suspend', 'account', '1', 1)`,
+      ).run();
+
+      expect(applyMigrations(db, defaultMigrationsDir()).applied).toEqual(["0016_empty_feedback.sql"]);
+
+      // The previous image still deletes accounts through this table; dropping it waits for a later release.
+      expect(
+        db.prepare<[], { name: string }>("SELECT name FROM sqlite_master WHERE name = 'feedback'").get(),
+      ).toEqual({ name: "feedback" });
+      expect(db.prepare<[], { n: number }>("SELECT COUNT(*) AS n FROM feedback").get()).toEqual({ n: 0 });
+      db.prepare("DELETE FROM accounts WHERE id = 1").run();
+      expect(
+        db.prepare<[], { target_type: string }>("SELECT target_type FROM audit_log").all(),
+      ).toEqual([{ target_type: "account" }]);
     } finally {
       db.close();
     }

@@ -1,8 +1,8 @@
 /**
  * Reduce a full User-Agent string to a "Browser-Family/OS-Family" hint.
  *
- * The feedback table only needs enough UA context for an admin to
- * spot "this Bug-Report came from a Safari/iOS user" — not the full
+ * Reports and session rows only need enough UA context to
+ * spot "this came from a Safari/iOS user" — not the full
  * version-string fingerprint that turns the entry into a tracking
  * vector (Security-Review L-2, 2026-05-14).
  *

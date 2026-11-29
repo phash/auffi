@@ -157,7 +157,7 @@ pub(crate) fn backend_ws_url_secure() -> Result<String, String> {
     Ok(url)
 }
 
-fn backend_http_base() -> Result<String, String> {
+pub(crate) fn backend_http_base() -> Result<String, String> {
     Ok(crate::backend_urls::http_base_from_ws(
         &backend_ws_url_secure()?,
     ))
@@ -314,25 +314,6 @@ impl<'a> UnattendedEvent<'a> {
 fn disconnected_event(reason: &str) -> UnattendedEvent<'static> {
     crate::dbg_log(&format!("[heartbeat] disconnected: {reason}"));
     UnattendedEvent::kind("disconnected")
-}
-
-/// Feedback body limit, mirrored from `backend/src/feedback/handlers.ts`
-/// (`BODY_MAX_LEN = 4000`, measured in JS string length = UTF-16 code
-/// units). Counting UTF-8 bytes here rejected umlaut-heavy German text
-/// the server would have accepted, with an error that blamed the user.
-const FEEDBACK_BODY_MAX_UNITS: usize = 4000;
-
-fn validate_feedback_body(body: &str) -> Result<&str, String> {
-    let trimmed = body.trim();
-    if trimmed.is_empty() {
-        return Err("Bitte gib eine Nachricht ein.".to_string());
-    }
-    if trimmed.encode_utf16().count() > FEEDBACK_BODY_MAX_UNITS {
-        return Err(format!(
-            "Die Nachricht ist zu lang (höchstens {FEEDBACK_BODY_MAX_UNITS} Zeichen)."
-        ));
-    }
-    Ok(trimmed)
 }
 
 /// Start the persistent unattended WSS. Requires the device to be
@@ -565,84 +546,6 @@ pub async fn unattended_confirm(
         let _ = s.send(accepted);
     }
     Ok(())
-}
-
-/// Submit feedback from the sharer to the backend (gh #39).
-///
-/// Authenticates via the same device-Bearer-token the heartbeat WSS
-/// uses; backend's `POST /api/feedback` accepts both
-/// `source=dashboard` (session cookie) and `source=sharer` (Bearer).
-/// Only enabled in unattended mode — the webview hides the FAB
-/// otherwise because there is no paired account to attach the
-/// feedback to.
-#[tauri::command]
-pub async fn unattended_submit_feedback(
-    app: AppHandle,
-    category: String,
-    rating: u32,
-    body: String,
-) -> CmdResult<()> {
-    // Validate locally before burning a network round-trip. Same
-    // shape the backend re-validates server-side; we only fail-fast
-    // here to give the UI a snappier error.
-    if !matches!(category.as_str(), "bug" | "feature" | "praise" | "other") {
-        return Err("Bitte eine Kategorie wählen.".to_string());
-    }
-    if !(1..=5).contains(&rating) {
-        return Err("Bitte eine Bewertung von 1 bis 5 Sternen wählen.".to_string());
-    }
-    let trimmed = validate_feedback_body(&body)?;
-
-    let dir = app_data_dir(&app)?;
-    let device_id = account::read_device_id(&dir)
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "Gerät nicht gepaart".to_string())?;
-    let store = KeyringTokenStore::default_for_auffi();
-    let token = store
-        .read()
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| "Token fehlt im Keyring".to_string())?;
-
-    let http = crate::tls_roots::http_client(std::time::Duration::from_secs(10))?;
-
-    let payload = serde_json::json!({
-        "source": "sharer",
-        "category": category,
-        "rating": rating,
-        "body": trimmed,
-    });
-    let url = format!("{}/api/feedback", backend_http_base()?);
-    let res = http
-        .post(&url)
-        .header("Authorization", format!("Bearer {token}"))
-        .header("X-Auffi-Device-Id", &device_id)
-        .json(&payload)
-        .send()
-        .await
-        .map_err(|e| {
-            crate::dbg_log(&format!("[feedback] send failed: {e}"));
-            "Feedback konnte nicht gesendet werden — bitte Internetverbindung prüfen.".to_string()
-        })?;
-
-    let status = res.status();
-    if !status.is_success() {
-        crate::dbg_log(&format!("[feedback] backend answered {status}"));
-        return Err(feedback_error_message(status.as_u16()));
-    }
-    Ok(())
-}
-
-/// German copy for a refused `POST /api/feedback` (statuses per
-/// docs/protocol.md § `POST /api/feedback`). The response body never
-/// reaches the user.
-pub(crate) fn feedback_error_message(status: u16) -> String {
-    match status {
-        401 => "Dieses Gerät ist nicht mehr gekoppelt — bitte neu koppeln.".to_string(),
-        429 => {
-            "Zu viele Feedback-Nachrichten — bitte in einer Minute erneut versuchen.".to_string()
-        }
-        status => format!("Feedback konnte nicht gesendet werden (Serverfehler {status})."),
-    }
 }
 
 /// What the forwarder should do with a [`PwCheckOutcome`].
@@ -1426,7 +1329,7 @@ mod tests {
     // rejected). Anything else — https:// pasted from the site, a
     // scheme-less host, upper-case WSS:// — passed, and
     // backend_urls::http_base_from_ws then mapped it to the dev
-    // fallback http://localhost:8080, where pair/unpair/feedback
+    // fallback http://localhost:8080, where pair/unpair
     // POSTed the pairing code and Bearer token in cleartext while the
     // heartbeat failed to connect forever.
     #[test]
@@ -1482,46 +1385,6 @@ mod tests {
             validate_backend_url("ws://localhost:8080/signal", true).is_ok(),
             "ws:// with allow_insecure=true must be accepted for local dev"
         );
-    }
-
-    // ── feedback body limit (F062) ────────────────────────────────────
-    //
-    // The backend caps `text.length` — UTF-16 code units — at 4000 and
-    // the error text says "chars". Counting UTF-8 bytes locally rejected
-    // umlaut-heavy German feedback the server would have accepted.
-
-    #[test]
-    fn feedback_body_counts_characters_like_the_backend_not_bytes() {
-        let umlauts = "ä".repeat(3990);
-        assert!(validate_feedback_body(&umlauts).is_ok());
-        assert!(validate_feedback_body(&"a".repeat(4000)).is_ok());
-        assert!(validate_feedback_body(&"a".repeat(4001)).is_err());
-    }
-
-    #[test]
-    fn feedback_body_is_trimmed_and_must_not_be_blank() {
-        assert_eq!(validate_feedback_body("  hallo \n"), Ok("hallo"));
-        assert!(validate_feedback_body("   \n").is_err());
-    }
-
-    // The feedback modal showed `Backend 429: {"error":"rate-limited"}`
-    // verbatim. The statuses the route documents get German copy the
-    // sharer-user can act on; nothing from the response body reaches it.
-    #[test]
-    fn feedback_failures_read_as_german_copy() {
-        assert!(feedback_error_message(401).contains("neu koppeln"));
-        assert!(feedback_error_message(429).contains("Minute"));
-        let other = feedback_error_message(500);
-        assert!(
-            other.contains("500") && other.starts_with("Feedback"),
-            "{other}"
-        );
-        assert!(validate_feedback_body("   ")
-            .unwrap_err()
-            .starts_with("Bitte"));
-        assert!(validate_feedback_body(&"a".repeat(4001))
-            .unwrap_err()
-            .contains("4000 Zeichen"));
     }
 
     // ── peer-joined gate (local proof of a pw-check ok) ───────────────

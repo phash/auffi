@@ -1,0 +1,116 @@
+{
+  "protocol": "mrd-report-1",
+  "about": "Auffi-specific sanitizer rules. Applied after the shared rules in sanitize-vectors.json; cases are derived from the dbg_log() format strings in sharer/src-tauri/src and RFC 8839 ICE candidates.",
+  "rules": [
+    {
+      "name": "auffi_session_code",
+      "category": "secret",
+      "flags": [],
+      "pattern": "\\b\\d{3}-\\d{3}-\\d{3}\\b",
+      "replacement": "<code>",
+      "description": "Nine-digit ad-hoc session code NNN-NNN-NNN."
+    },
+    {
+      "name": "auffi_device_token",
+      "category": "secret",
+      "flags": ["i"],
+      "pattern": "\\b(token|device_token|bearer)([ \\t]*[=:][ \\t]*|[ \\t]+)[A-Za-z0-9_\\-\\.]{16,}",
+      "replacement": "{1}{2}<secret>",
+      "description": "Unattended device token or bearer value of 16+ characters after the keyword."
+    },
+    {
+      "name": "auffi_ice_candidate",
+      "category": "ip",
+      "flags": [],
+      "pattern": "(candidate:\\S+ \\d \\S+ \\d+ )\\S+( \\d+)",
+      "replacement": "{1}<ip>{2}",
+      "description": "Connection address of an ICE candidate line, including mDNS .local names and IPv6."
+    }
+  ],
+  "cases": [
+    {
+      "id": "auffi-code-dbg-line",
+      "input": "[connect] joining session_code=123-456-789 from viewer",
+      "expected": "[connect] joining session_code=<code> from viewer",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-code-two-codes",
+      "input": "old 111-222-333 replaced by 444-555-666.",
+      "expected": "old <code> replaced by <code>.",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-code-not-longer-number",
+      "input": "build 1234-567-8901 stays",
+      "expected": "build 1234-567-8901 stays",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-token-kv",
+      "input": "[unattended] device_token=Zk3JfQ9xv2LmN8pR4tYw7uHb auth ok",
+      "expected": "[unattended] device_token=<secret> auth ok",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-token-colon-space",
+      "input": "[heartbeat] token: Zk3JfQ9xv2LmN8pR4tYw7uHb",
+      "expected": "[heartbeat] token: <secret>",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-bearer-upper",
+      "input": "[heartbeat] sending Bearer q8Vd2xLpW9nRt4KsYb7MzA3h.sig",
+      "expected": "[heartbeat] sending Bearer <secret>",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-token-short-stays",
+      "input": "the token expired after three minutes",
+      "expected": "the token expired after three minutes",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-ice-host-ipv4",
+      "input": "[local-ice] candidate:1 1 udp 2130706431 192.168.178.20 50123 typ host",
+      "expected": "[local-ice] candidate:1 1 udp 2130706431 <ip> 50123 typ host",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-ice-srflx-with-raddr",
+      "input": "candidate:842163049 1 udp 1677729535 84.173.12.9 61402 typ srflx raddr 192.168.178.20 rport 61402",
+      "expected": "candidate:842163049 1 udp 1677729535 <ip> 61402 typ srflx raddr <ip> rport 61402",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-ice-mdns",
+      "input": "candidate:3 1 udp 2113937151 b1c2d3e4-f5a6-4789-9abc-def012345678.local 54321 typ host generation 0",
+      "expected": "candidate:3 1 udp 2113937151 <ip> 54321 typ host generation 0",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-ice-ipv6",
+      "input": "[local-ice] candidate:2 1 udp 2130706431 2a02:810d:4b40:1234:abcd:ef01:2345:6789 50124 typ host",
+      "expected": "[local-ice] candidate:2 1 udp 2130706431 <ip> 50124 typ host",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-ice-relay-in-sdp",
+      "input": "a=candidate:4 1 udp 41885439 82.165.40.140 49152 typ relay raddr 0.0.0.0 rport 0",
+      "expected": "a=candidate:4 1 udp 41885439 <ip> 49152 typ relay raddr <ip> rport 0",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-real-dbg-start-streaming",
+      "input": "[start_streaming] enter monitor_id=1 session_code=*** os=linux arch=x86_64 v0.8.0",
+      "expected": "[start_streaming] enter monitor_id=1 session_code=*** os=linux arch=x86_64 v0.8.0",
+      "patient_data": false
+    },
+    {
+      "id": "auffi-real-dbg-ice-state",
+      "input": "[ice-state] connected\n[ice-connected] type=relay\n[congestion] remb -> 2500 kbps",
+      "expected": "[ice-state] connected\n[ice-connected] type=relay\n[congestion] remb -> 2500 kbps",
+      "patient_data": false
+    }
+  ]
+}

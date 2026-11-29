@@ -37,6 +37,9 @@ services:
     container_name: auffi-backend
     restart: unless-stopped
     env_file: [.env.prod]
+    environment:
+      # Shown as `web-<sha>` in reports from the browser surfaces.
+      AUFFI_BUILD_SHA: ${APP_VERSION:-dev}
     expose:
       - "8080"
     volumes:

@@ -1,8 +1,7 @@
 /**
  * Shared pagination helpers for the admin list endpoints. The users
  * list paginates on the composite key (created_at DESC, id DESC) with
- * an opaque base64url cursor; the feedback list uses a plain id cursor
- * and shares only `clampLimit`. Extracted here so cursor and limit
+ * an opaque base64url cursor. Extracted here so cursor and limit
  * hardening happens in one place.
  */
 

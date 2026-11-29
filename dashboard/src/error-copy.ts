@@ -27,9 +27,3 @@ export const ADMIN_USER_ERRORS: ErrorCopy = {
   "bad-reason": "Bitte einen Grund angeben.",
   "not-found": "Nutzer nicht gefunden — wurde er inzwischen gelöscht?",
 };
-
-export const ADMIN_FEEDBACK_ERRORS: ErrorCopy = {
-  "admin-required": ADMIN_REQUIRED,
-  "bad-reply": "Bitte Text eingeben.",
-  "not-found": "Feedback-Eintrag nicht gefunden — wurde er inzwischen gelöscht?",
-};

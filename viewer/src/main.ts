@@ -4,6 +4,7 @@ import { deriveBackendWsUrl } from "./backend-url.js";
 import { showSignupToastIfFlagged } from "./signup-toast.js";
 import { attachNotchHandler, focusCodeInput } from "./notch-connect.js";
 import { wireHelpModal } from "./help-modal.js";
+import { reportLog, lastError } from "./report-log.js";
 
 bindUI(deriveBackendWsUrl(window.location, import.meta.env.VITE_BACKEND_WS));
 showSignupToastIfFlagged();
@@ -25,3 +26,9 @@ wireHelpModal(
   document.getElementById("help-trigger"),
   document.getElementById("help-modal"),
 );
+
+window.AuffiReport?.configure({
+  component: "viewer",
+  getContext: async () => ({ log: reportLog.lines(), lastError: lastError() }),
+});
+window.AuffiReport?.mountFab();

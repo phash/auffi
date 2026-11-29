@@ -293,10 +293,9 @@ function announceSessionState(): void {
 }
 
 async function refresh(): Promise<void> {
-  // gh #39: every refresh() pass crosses every state-transition the
-  // feedback FAB cares about (mode change, pair, unpair, password
-  // set). Dispatch a custom event so the FAB can re-evaluate
-  // visibility without polling.
+  // Every refresh() pass crosses every state transition (mode change,
+  // pair, unpair, password set); main.ts reconciles the ad-hoc surface
+  // on this event instead of polling.
   announceSessionState();
 
   if (!modeSelect) return;

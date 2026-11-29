@@ -16,7 +16,7 @@ export default defineConfig({
       // 58 % / 35 %, up from 0 %) — but they sit below the package threshold
       // and Vitest counts every file toward the global gate, so they stay out
       // of the aggregate until the harnesses cover the remaining handlers.
-      // Every other module, feedback-fab.ts included, is measured.
+      // Every other module is measured.
       exclude: ["src/main.ts", "src/unattended.ts", "src/vite-env.d.ts"],
       thresholds: {
         lines: 70,
