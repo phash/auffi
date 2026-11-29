@@ -1,7 +1,7 @@
 import type { FastifyRequest, FastifyReply } from "fastify";
 import type { Db } from "../db.js";
 import { newToken, hashToken } from "./tokens.js";
-import { truncateUserAgent } from "../feedback/user_agent.js";
+import { truncateUserAgent } from "../report/user_agent.js";
 
 /**
  * Per the spec §4.3, sessions live 30 days from issuance.
@@ -45,8 +45,7 @@ export function createSession(
   const tokenHash = hashToken(cookieValue);
   const expiresAt = now + SESSION_TTL_MS;
   // user_agent_hint is reduced to "Browser-Family/OS-Family" (e.g.
-  // "Chrome/Linux") via truncateUserAgent — the same reduction the
-  // feedback handler uses. The full UA string (200-char slice) was a
+  // "Chrome/Linux") via truncateUserAgent. The full UA string (200-char slice) was a
   // precise fingerprint (version, build-id, platform-patches) that
   // exceeded the privacy promise in viewer/public/datenschutz §6
   // ("anonymisiertes UA-Hint wie `Chrome/Linux`") — DSGVO Art. 5

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { truncateUserAgent } from "../src/feedback/user_agent.js";
+import { truncateUserAgent } from "../src/report/user_agent.js";
 
 describe("truncateUserAgent", () => {
   it("returns 'unknown' for empty / null / undefined", () => {

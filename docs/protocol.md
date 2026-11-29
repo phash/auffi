@@ -682,33 +682,72 @@ without STUN/TURN — host / mDNS candidates only, no third-party STUN fallback
 (DSGVO). A 429 therefore silently costs NAT traversal, which is why the budget
 must stay generous enough for one fetch per side per (re)join plus retries.
 
-### `POST /api/feedback` (dashboard, viewer, sharer → backend)
+### `POST /api/report/preview` and `POST /api/report/send` (viewer, website, dashboard, sharer → backend → MRD board)
 
-Callers: `dashboard/src/components/feedback-fab.ts`, `viewer/public/feedback-fab.js`,
-`sharer/src-tauri/src/unattended_cmd.rs::unattended_submit_feedback`.
-Handler: `backend/src/feedback/handlers.ts`.
+Handler: `backend/src/report/handlers.ts` (payload `payload.ts`, upstream client `client.ts`, sanitizer
+`sanitize.ts`). Anonymous — no cookie, no bearer. Wire format towards the board is `mrd-report-1`
+(`POST {REPORT_BASE}/v1/reports`, multipart); the backend persists and logs nothing from a report.
+
+**Preview** — `POST /api/report/preview`, JSON body (limit 1 MiB):
 
 ```json
-{ "source": "dashboard" | "viewer" | "sharer",
-  "category": "bug" | "feature" | "praise" | "other",
-  "rating": 1..5,
-  "body": "<1..4000 chars, trimmed server-side>" }
+{ "kind": "bug" | "feedback" | "crash",
+  "title": "<1..200 chars>",
+  "text": "<0..4000 chars>",
+  "component": "viewer" | "website" | "dashboard" | "sharer",
+  "installId": "<UUIDv4>",
+  "contactEmail": "<optional, <=254 chars>",
+  "page": "<optional path; query/fragment stripped, not used for sharer>",
+  "lastError": "<optional>",
+  "log": ["<optional log lines, last 200 kept, 2000 chars each>"],
+  "appVersion": "<sharer only, <=32 chars, required for sharer>",
+  "os": "<sharer only, <=32 chars, required for sharer>",
+  "attachment": { "name": "<=100 chars", "size": 0..5242880 } }
 ```
 
-Authentication is decided by `source` and must match the credential offered —
-a logged-in dashboard user cannot post as `sharer`, nor a sharer as `dashboard`:
+`appVersion` / `os` are honoured only for `component: "sharer"`; for every other component the server sets
+`app_version = web-<AUFFI_BUILD_SHA>` and `os` from the User-Agent (`Browser/OS`, cut to 32). `attachment` carries
+no bytes, only the metadata for the preview line.
 
-| `source`               | Credential                                                                 |
-|------------------------|----------------------------------------------------------------------------|
-| `dashboard`, `viewer`  | `__Host-auffi_session` cookie (same session as the dashboard).             |
-| `sharer`               | `Authorization: Bearer <device-token>` + `X-Auffi-Device-Id: <id>` — the same pair the `/signal` upgrade uses. The feedback row is attached to the device's owner account. Unlike the WSS connect this does **not** stamp `devices.last_seen_at`; feedback is not a presence signal. |
+`200` returns the `ReportPreview` the user will confirm and that `send` later submits:
 
-Responses: `202 {"ok":true}` · `400` with `error` one of `bad-source`,
-`bad-category`, `bad-rating`, `bad-body` · `401 no-auth` (missing/invalid
-credential, or credential does not match `source`) · `429 rate-limited` on the
-Bearer path only (per-IP cap in front of the argon2 verify,
-`FEEDBACK_BEARER_RATE_LIMIT_MAX`, default 5/min). The route itself is capped
-at 20/min/IP. Anonymous posts are rejected.
+```json
+{ "title": "<sanitized>", "description": "<sanitized, composed once incl. the '---- Kontext (automatisch) ----' block>",
+  "fields": { "protocol": "mrd-report-1", "product": "auffi", "kind": "…", "component": "…", "app_version": "…",
+              "os": "…", "channel": "stable", "install_id": "…", "contact_email": "<only if given>" },
+  "attachment": { "name": "…", "size": 0 },
+  "credential": "mrk_auffi_… (nicht angezeigt)" }
+```
+
+Errors: `400 {error, message}` (`bad-kind|bad-title|bad-text|bad-component|bad-install-id|bad-contact-email|bad-app-version|bad-os|bad-page|bad-last-error|bad-log|bad-attachment|bad-body`) ·
+`413 {error:"too-large"}` (body over 1 MiB) · `422 {error:"unsanitizable"}` · `429 {error:"rate-limited"}`
+(30 per 10 min per client address, IPv6 per /64). Works without a configured key.
+
+**Send** — `POST /api/report/send`, JSON body (limit 8 MiB):
+
+```json
+{ "preview": { "title": "…", "description": "…", "fields": { "…as returned by preview…" } },
+  "screenshot": { "name": "bild.png", "mime": "image/png" | "image/jpeg", "dataBase64": "<=5 MiB decoded>" } }
+```
+
+`preview.fields` is a client echo and is re-validated: protocol/product/channel are constants, `kind`, `component`,
+`install_id` (UUIDv4), `contact_email` (shape, <=254) are checked, and the object sent upstream is rebuilt from the
+validated values (unknown keys dropped; `app_version`/`os` again server-derived except for the sharer).
+`title` and `description` run through the sanitizer again. `screenshot` is optional; name must end in
+`.png|.jpg|.jpeg` and match `mime`, the bytes must start with the PNG (`89 50 4E 47`) or JPEG (`FF D8 FF`) magic.
+
+| Status | Body | Meaning |
+|---|---|---|
+| 201 | `{"ref":"<board ref>","boardUrl":"https://praxiszeit.mr-development.de/app/bugs?product=auffi"}` | accepted by the board |
+| 400 | `{"error":"too-long","message":…}` | title/description over the limits after sanitizing |
+| 400 | `{"error":"bad-…","message":…}` | invalid body, fields or screenshot (name, mime, encoding, magic bytes) |
+| 413 | `{"error":"too-large"}` | screenshot over 5 MiB decoded, or body over 8 MiB |
+| 422 | `{"error":"unsanitizable"}` | the text could not be sanitized |
+| 429 | `{"error":"rate-limited"}` | 5 per hour per client address (IPv6 per /64); checked before any upstream call |
+| 502 | `{"error":"upstream","status":<number\|null>,"detail":"<optional, <=500 chars, untrusted>"}` | board unreachable or refused (an upstream 429 arrives as `status: 429`); no automatic retry |
+| 503 | `{"error":"report-disabled"}` | `REPORT_KEY` is empty; no outbound request is made |
+
+On every non-201 the client offers saving the previewed payload as a file.
 
 ### `GET /api/downloads` (viewer download pages → backend)
 

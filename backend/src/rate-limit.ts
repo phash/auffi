@@ -1,7 +1,6 @@
 // Generic per-IP fixed-window rate limiter, shared across the signaling
-// WSS upgrade path and the feedback REST route. Both gate an expensive
-// argon2 verify behind a per-IP cap (Sec H-1 for signaling; the same DoS
-// shape on POST /api/feedback's sharer-Bearer branch).
+// WSS upgrade path (an expensive argon2 verify behind a per-IP cap, Sec H-1)
+// and the anonymous report routes.
 
 import { isIPv6 } from "node:net";
 

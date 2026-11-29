@@ -19,15 +19,6 @@ export interface PurgeRetention {
    */
   codeEventsMs: number;
   /**
-   * Feedback (gh #39): resolved rows past `resolved_at + this` get
-   * hard-deleted; open rows past `created_at + feedbackOpenMaxMs` go
-   * too. Two windows because resolved feedback is mostly historical
-   * (admin already saw + actioned it), open feedback may still need
-   * triage. Default: 365 d resolved / 730 d open.
-   */
-  feedbackResolvedMs: number;
-  feedbackOpenMaxMs: number;
-  /**
    * Accounts still unverified this long after signup are hard-deleted —
    * but only if they were never used: no live session and no paired
    * device. Login is deliberately not gated on verification (spec §4.3),
@@ -45,8 +36,6 @@ export const DEFAULT_RETENTION: PurgeRetention = {
   connectionLogMs: 30 * 24 * 60 * 60 * 1000, // 30 d
   auditLogMs: 365 * 24 * 60 * 60 * 1000, // 1 y
   codeEventsMs: 365 * 24 * 60 * 60 * 1000, // 1 y
-  feedbackResolvedMs: 365 * 24 * 60 * 60 * 1000, // 1 y
-  feedbackOpenMaxMs: 2 * 365 * 24 * 60 * 60 * 1000, // 2 y
   unverifiedAccountsMs: 7 * 24 * 60 * 60 * 1000, // 7 d
 };
 
@@ -67,15 +56,8 @@ export interface PurgeReport {
   auditLog: number;
   /** code_events rows older than retention. */
   codeEvents: number;
-  /**
-   * audit_log rows pointing at a feedback row purged this pass, plus
-   * content-carrying ones whose feedback was already gone.
-   */
-  feedbackAuditCascade: number;
   /** rate_limit_buckets rows whose lockout is past and counter is zero. */
   rateLimitBuckets: number;
-  /** Feedback rows past retention (resolved-window + open-max). */
-  feedback: number;
   /** Never-used accounts still unverified past `unverifiedAccountsMs`. */
   unverifiedAccounts: number;
 }
@@ -161,59 +143,6 @@ export function runPurge(
     )
     .run(now);
 
-  // Feedback (gh #39 + Security-Review L-1, 2026-05-14):
-  //   - resolved rows that aged past `feedbackResolvedMs` since their
-  //     resolve-timestamp,
-  //   - open rows that aged past `feedbackOpenMaxMs` since creation
-  //     (these are stale-and-never-actioned; admin has had 2 years
-  //     to look at them, time to let go).
-  // Both predicates are OR'd so a single DELETE covers them.
-  // Sweep the matching audit-log entries in the same transaction BEFORE
-  // the feedback DELETE — otherwise `feedback.resolve`/`feedback.reply`/
-  // `feedback.delete` rows would keep the full body snapshot in
-  // before_json/after_json for up to `auditLogMs` (1 y) AFTER the feedback
-  // row itself disappeared, stretching effective retention past the
-  // disclosed windows (DSGVO-M2, code-review 2026-05-17). The cascade
-  // selects the ids with a subquery rather than binding one variable per
-  // row: SQLITE_MAX_VARIABLE_NUMBER (32766) would otherwise make the
-  // prepare throw on a large backlog and wedge the purge permanently.
-  const stalePredicate = `
-        (resolved_at IS NOT NULL AND resolved_at < ?)
-     OR (resolved_at IS NULL     AND created_at  < ?)`;
-  const purgeFeedback = db.transaction(
-    (resolvedCutoff: number, openCutoff: number): { audit: number; feedback: number } => {
-      const audit = db
-        .prepare(
-          `DELETE FROM audit_log
-            WHERE target_type = 'feedback'
-              AND target_id IN (SELECT CAST(id AS TEXT) FROM feedback WHERE ${stalePredicate})`,
-        )
-        .run(resolvedCutoff, openCutoff).changes;
-      const feedback = db
-        .prepare(`DELETE FROM feedback WHERE ${stalePredicate}`)
-        .run(resolvedCutoff, openCutoff).changes;
-      // Backstop for feedback that left by any other path (an FK cascade
-      // that skipped the explicit sweep, rows from before it existed): its
-      // audit rows still carry the body. Only a content-free deletion
-      // record — what DELETE /api/admin/feedback/:id writes since v0.7.2 —
-      // may outlive the feedback; a legacy one with a body goes too.
-      const orphans = db
-        .prepare(
-          `DELETE FROM audit_log
-            WHERE target_type = 'feedback'
-              AND NOT EXISTS (SELECT 1 FROM feedback f WHERE CAST(f.id AS TEXT) = audit_log.target_id)
-              AND NOT (action = 'feedback.delete'
-                       AND json_extract(before_json, '$.body') IS NULL)`,
-        )
-        .run().changes;
-      return { audit: audit + orphans, feedback };
-    },
-  );
-  const oldFeedback = purgeFeedback(
-    now - retention.feedbackResolvedMs,
-    now - retention.feedbackOpenMaxMs,
-  );
-
   // Abandoned signups (see PurgeRetention.unverifiedAccountsMs). The FK
   // cascade takes the account's token rows with it, but the account-lockout
   // bucket is keyed by id string, not by FK, so it is swept explicitly in
@@ -243,8 +172,6 @@ export function runPurge(
     auditLog: oldAuditLog.changes,
     codeEvents: oldCodeEvents.changes,
     rateLimitBuckets: expiredBuckets.changes,
-    feedback: oldFeedback.feedback,
-    feedbackAuditCascade: oldFeedback.audit,
     unverifiedAccounts: staleUnverified,
   };
 }

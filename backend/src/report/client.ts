@@ -17,6 +17,7 @@ export interface ReportAttachment {
 }
 
 const DEFAULT_BASE = 'https://report.mr-development.de';
+export const REPORT_FALLBACK_URL = 'https://praxiszeit.mr-development.de';
 const ALLOWED_HOSTS = new Set(['report.mr-development.de', 'praxiszeit.mr-development.de']);
 const DNS_TLS_CODES = new Set([
   'ENOTFOUND',
@@ -126,3 +127,5 @@ export function createReportClient(cfg: ReportClientConfig) {
     },
   };
 }
+
+export type ReportClient = ReturnType<typeof createReportClient>;
