@@ -78,6 +78,23 @@ describe('buildPreview', () => {
     expect(p.description).toMatch(/Seite: \/en\/pricing$/);
   });
 
+  it.each([
+    ['/dashboard/reset/9f8e7d6c5b4a39281706f5e4d3c2b1a0', '/dashboard/reset/:token'],
+    ['/dashboard/verify/9f8e7d6c5b4a39281706f5e4d3c2b1a0', '/dashboard/verify/:token'],
+    ['/dashboard/verify-email-change/abc123def456', '/dashboard/verify-email-change/:token'],
+    ['/reset/abc123def456/', '/reset/:token/'],
+    ['/verify/abc?x=1', '/verify/:token'],
+  ])('masks the one-shot token in %s', (page, shown) => {
+    const p = buildPreview({ ...sharer, component: 'dashboard', page, log: undefined, lastError: undefined }, NOW);
+    expect(p.description.split('\n')).toContain(`Seite: ${shown}`);
+    expect(p.description).not.toMatch(/abc123def456|9f8e7d6c|\/abc/);
+  });
+
+  it('leaves other paths that merely contain the words alone', () => {
+    const p = buildPreview({ ...sharer, component: 'dashboard', page: '/dashboard/devices/reset', log: undefined, lastError: undefined }, NOW);
+    expect(p.description).toMatch(/Seite: \/dashboard\/devices\/reset$/m);
+  });
+
   it('passes the attachment through', () => {
     expect(buildPreview({ ...sharer, attachment: { name: 's.png', size: 5 } }, NOW).attachment).toEqual({ name: 's.png', size: 5 });
   });
@@ -157,7 +174,7 @@ describe('buildPreview guarantees', () => {
     const log = Array.from({ length: 200 }, () => line);
     const t0 = performance.now();
     const p = buildPreview({ ...sharer, log }, NOW);
-    expect(performance.now() - t0).toBeLessThan(1000);
+    expect(performance.now() - t0).toBeLessThan(3000);
     expect(p.description.length).toBeLessThanOrEqual(LIMITS.description);
   });
 

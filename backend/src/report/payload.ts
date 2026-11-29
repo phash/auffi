@@ -61,9 +61,13 @@ function cut(s: string, limit: number): string {
   return cps.slice(0, limit).join('');
 }
 
+// The dashboard's one-shot links carry their token in the path; masked here so a crafted client is covered too.
+const TOKEN_SEGMENT = /(^|\/)(reset|verify|verify-email-change)\/[^/]+/g;
+
 function pagePath(page: string): string {
   const end = page.search(/[?#]/);
-  return cut(end === -1 ? page : page.slice(0, end), FIELD_LIMITS.page);
+  const path = (end === -1 ? page : page.slice(0, end)).replace(TOKEN_SEGMENT, '$1$2/:token');
+  return cut(path, FIELD_LIMITS.page);
 }
 
 function compose(input: ReportInput, now: Date, log: string[]): string {
@@ -100,7 +104,7 @@ function fitDescription(input: ReportInput, now: Date, allLog: string[]): string
     const out = render(keep);
     if (out.length <= LIMITS.description) return out;
   }
-  return Array.from(render(0)).slice(0, LIMITS.description).join('');
+  throw new ReportTooLongError();
 }
 
 export function buildPreview(input: ReportInput, now: Date): ReportPreview {

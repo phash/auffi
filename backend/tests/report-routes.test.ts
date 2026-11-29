@@ -110,10 +110,26 @@ describe("POST /api/report/preview", () => {
 
   it("lets only the sharer supply appVersion and os", async () => {
     const a = await build(null);
-    const p = await previewOf(a, { component: "sharer", appVersion: "0.9.0", os: "linux x86_64" });
+    const p = await previewOf(a, { component: "sharer", appVersion: "0.9.0", os: "linux-x86_64" });
     expect(p.fields.app_version).toBe("0.9.0");
-    expect(p.fields.os).toBe("linux x86_64");
+    expect(p.fields.os).toBe("linux-x86_64");
     expect(p.description).toContain("Installationsart: desktop");
+  });
+
+  it.each(["screenshot.png", "screenshot.jpg"])("accepts the attachment name %s", async (name) => {
+    const a = await build(null);
+    const p = await previewOf(a, { attachment: { name, size: 10 } });
+    expect(p.attachment).toEqual({ name, size: 10 });
+  });
+
+  it.each([
+    ["appVersion", { appVersion: "0.8.0 (Hans)", os: "linux" }, "bad-app-version"],
+    ["os", { appVersion: "0.8.0", os: "linux/Hans" }, "bad-os"],
+  ])("names the rejected sharer %s in the error code", async (_n, over, code) => {
+    const a = await build(null);
+    const res = await a.inject({ method: "POST", url: "/api/report/preview", payload: previewBody({ component: "sharer", ...over }) });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: code });
   });
 
   it("rejects a sharer preview without appVersion/os", async () => {
@@ -131,7 +147,12 @@ describe("POST /api/report/preview", () => {
     ["title > 200", { title: "t".repeat(201) }],
     ["bad contactEmail", { contactEmail: "no-at-sign" }],
     ["non-string log line", { log: ["ok", 5] }],
-    ["bad attachment size", { attachment: { name: "a.png", size: -1 } }],
+    ["bad attachment size", { attachment: { name: "screenshot.png", size: -1 } }],
+    ["attachment named after the user's file", { attachment: { name: "Screenshot (1).png", size: 10 } }],
+    ["attachment with a .jpeg name", { attachment: { name: "screenshot.jpeg", size: 10 } }],
+    ["sharer appVersion with free text", { component: "sharer", appVersion: "0.8.0 max@example.com", os: "linux" }],
+    ["sharer os with a space", { component: "sharer", appVersion: "0.8.0", os: "linux x86_64" }],
+    ["sharer os over 32 chars", { component: "sharer", appVersion: "0.8.0", os: "o".repeat(33) }],
   ])("rejects %s with 400", async (_n, over) => {
     const a = await build(null);
     const res = await a.inject({ method: "POST", url: "/api/report/preview", payload: previewBody(over) });
@@ -147,7 +168,7 @@ describe("POST /api/report/preview", () => {
       "[heartbeat] sending Bearer q8Vd2xLpW9nRt4KsYb7MzA3h.sig",
       "[ice-state] connected",
     ];
-    const p = await previewOf(a, { component: "sharer", appVersion: "0.8.0", os: "linux x86_64", log });
+    const p = await previewOf(a, { component: "sharer", appVersion: "0.8.0", os: "linux-x86_64", log });
     expect(p.description).toContain("Protokoll (bereinigt, letzte 4 Zeilen):");
     expect(p.description).toContain("[ice-state] connected");
     expect(p.description).not.toContain("123-456-789");
@@ -239,9 +260,9 @@ describe("POST /api/report/send", () => {
   it("keeps sharer-supplied app_version and os", async () => {
     const { client, calls } = stubClient();
     const a = await build(client);
-    const p = await previewOf(a, { component: "sharer", appVersion: "0.9.0", os: "windows x86_64" });
+    const p = await previewOf(a, { component: "sharer", appVersion: "0.9.0", os: "windows-x86_64" });
     await a.inject({ method: "POST", url: "/api/report/send", payload: sendBody(p) });
-    expect(calls[0].preview.fields).toMatchObject({ app_version: "0.9.0", os: "windows x86_64" });
+    expect(calls[0].preview.fields).toMatchObject({ app_version: "0.9.0", os: "windows-x86_64" });
   });
 
   it.each([
@@ -253,6 +274,8 @@ describe("POST /api/report/send", () => {
     ["bad contact_email", { contact_email: "a b@c" }],
     ["overlong contact_email", { contact_email: `${"a".repeat(250)}@x.de` }],
     ["overlong os", { component: "sharer", os: "o".repeat(33) }],
+    ["sharer os with a space", { component: "sharer", app_version: "0.8.0", os: "linux x86_64" }],
+    ["sharer app_version with free text", { component: "sharer", app_version: "a@b.de x", os: "linux" }],
   ])("rejects %s with 400", async (_n, over) => {
     const { client, calls } = stubClient();
     const a = await build(client);
@@ -332,10 +355,10 @@ describe("POST /api/report/send", () => {
     const res = await a.inject({
       method: "POST",
       url: "/api/report/send",
-      payload: sendBody(p, { screenshot: { name: "bild.png", mime: "image/png", dataBase64: PNG.toString("base64") } }),
+      payload: sendBody(p, { screenshot: { name: "screenshot.png", mime: "image/png", dataBase64: PNG.toString("base64") } }),
     });
     expect(res.statusCode).toBe(201);
-    expect(calls[0].attachment).toMatchObject({ name: "bild.png", mime: "image/png" });
+    expect(calls[0].attachment).toMatchObject({ name: "screenshot.png", mime: "image/png" });
     expect(Buffer.from(calls[0].attachment!.bytes).equals(PNG)).toBe(true);
   });
 
@@ -346,7 +369,7 @@ describe("POST /api/report/send", () => {
     const res = await a.inject({
       method: "POST",
       url: "/api/report/send",
-      payload: sendBody(p, { screenshot: { name: "bild.jpeg", mime: "image/jpeg", dataBase64: JPEG.toString("base64") } }),
+      payload: sendBody(p, { screenshot: { name: "screenshot.jpg", mime: "image/jpeg", dataBase64: JPEG.toString("base64") } }),
     });
     expect(res.statusCode).toBe(201);
     expect(calls[0].attachment?.mime).toBe("image/jpeg");
@@ -360,7 +383,7 @@ describe("POST /api/report/send", () => {
     const res = await a.inject({
       method: "POST",
       url: "/api/report/send",
-      payload: sendBody(p, { screenshot: { name: "bild.png", mime: "image/png", dataBase64: big.toString("base64") } }),
+      payload: sendBody(p, { screenshot: { name: "screenshot.png", mime: "image/png", dataBase64: big.toString("base64") } }),
     });
     expect(res.statusCode).toBe(413);
     expect(res.json()).toEqual({ error: "too-large" });
@@ -374,7 +397,7 @@ describe("POST /api/report/send", () => {
     const res = await a.inject({
       method: "POST",
       url: "/api/report/send",
-      payload: sendBody(p, { screenshot: { name: "bild.png", mime: "image/png", dataBase64: "A".repeat(9 * 1024 * 1024) } }),
+      payload: sendBody(p, { screenshot: { name: "screenshot.png", mime: "image/png", dataBase64: "A".repeat(9 * 1024 * 1024) } }),
     });
     expect(res.statusCode).toBe(413);
     expect(res.json()).toEqual({ error: "too-large" });
@@ -382,13 +405,16 @@ describe("POST /api/report/send", () => {
   });
 
   it.each([
-    ["wrong magic bytes", { name: "bild.png", mime: "image/png", dataBase64: Buffer.from("GIF89a....").toString("base64") }],
-    ["png bytes under jpeg mime", { name: "bild.jpg", mime: "image/jpeg", dataBase64: PNG.toString("base64") }],
-    ["unsupported mime", { name: "bild.gif", mime: "image/gif", dataBase64: PNG.toString("base64") }],
+    ["wrong magic bytes", { name: "screenshot.png", mime: "image/png", dataBase64: Buffer.from("GIF89a....").toString("base64") }],
+    ["png bytes under jpeg mime", { name: "screenshot.jpg", mime: "image/jpeg", dataBase64: PNG.toString("base64") }],
+    ["unsupported mime", { name: "screenshot.gif", mime: "image/gif", dataBase64: PNG.toString("base64") }],
     ["unsafe name", { name: "../../x.png", mime: "image/png", dataBase64: PNG.toString("base64") }],
-    ["name/mime mismatch", { name: "bild.jpg", mime: "image/png", dataBase64: PNG.toString("base64") }],
-    ["invalid base64", { name: "bild.png", mime: "image/png", dataBase64: "###" }],
-    ["empty data", { name: "bild.png", mime: "image/png", dataBase64: "" }],
+    ["the user's file name", { name: "Screenshot (3).png", mime: "image/png", dataBase64: PNG.toString("base64") }],
+    ["a plain other name", { name: "bild.png", mime: "image/png", dataBase64: PNG.toString("base64") }],
+    ["a .jpeg name", { name: "screenshot.jpeg", mime: "image/jpeg", dataBase64: JPEG.toString("base64") }],
+    ["name/mime mismatch", { name: "screenshot.jpg", mime: "image/png", dataBase64: PNG.toString("base64") }],
+    ["invalid base64", { name: "screenshot.png", mime: "image/png", dataBase64: "###" }],
+    ["empty data", { name: "screenshot.png", mime: "image/png", dataBase64: "" }],
   ])("rejects screenshot with %s (400)", async (_n, screenshot) => {
     const { client, calls } = stubClient();
     const a = await build(client);

@@ -27,11 +27,13 @@ const UPSTREAM_DETAIL_MAX = 500;
 const PREVIEW_BODY_LIMIT = 1024 * 1024;
 const SEND_BODY_LIMIT = 8 * 1024 * 1024;
 
+// The client names every screenshot after its type, never after the user's file (which may carry a name).
 const IMAGE_TYPES = {
-  "image/png": { ext: /\.png$/i, magic: [0x89, 0x50, 0x4e, 0x47] },
-  "image/jpeg": { ext: /\.jpe?g$/i, magic: [0xff, 0xd8, 0xff] },
+  "image/png": { name: "screenshot.png", magic: [0x89, 0x50, 0x4e, 0x47] },
+  "image/jpeg": { name: "screenshot.jpg", magic: [0xff, 0xd8, 0xff] },
 } as const;
-const SCREENSHOT_NAME = /^[A-Za-z0-9._ -]{1,100}$/;
+const SCREENSHOT_NAMES: readonly string[] = Object.values(IMAGE_TYPES).map((t) => t.name);
+const SHARER_TOKEN = /^[A-Za-z0-9._+-]{1,32}$/;
 
 const DEFAULT_SEND_LIMIT: RateLimitConfig = { windowMs: 60 * 60_000, max: 5 };
 const DEFAULT_PREVIEW_LIMIT: RateLimitConfig = { windowMs: 10 * 60_000, max: 30 };
@@ -98,25 +100,37 @@ function contactEmail(v: unknown, code: string): string | undefined {
   return v.trim();
 }
 
-function shortField(v: unknown, code: string): string {
-  return str(v, code, SHORT_FIELD_MAX);
+function sharerToken(v: unknown, code: string): string {
+  if (typeof v !== "string" || !SHARER_TOKEN.test(v)) {
+    throw new BadRequest(code, `${code.replace("bad-", "")} must be 1-32 characters of A-Z a-z 0-9 . _ + -`);
+  }
+  return v;
 }
 
-function serverSide(component: ReportComponent, ua: string | undefined, sha: string, supplied: { appVersion?: string; os?: string }) {
+// Only the sharer supplies app version and os; for web components the server derives both.
+function serverSide(
+  component: ReportComponent,
+  ua: string | undefined,
+  sha: string,
+  supplied: { appVersion: unknown; os: unknown },
+): { appVersion: string; os: string } {
   if (component === "sharer") {
-    return { appVersion: supplied.appVersion, os: supplied.os };
+    return { appVersion: sharerToken(supplied.appVersion, "bad-app-version"), os: sharerToken(supplied.os, "bad-os") };
   }
   return { appVersion: `web-${sha}`, os: truncateUserAgent(ua).slice(0, SHORT_FIELD_MAX) };
+}
+
+function attachmentName(v: unknown): string {
+  if (typeof v !== "string" || !SCREENSHOT_NAMES.includes(v)) {
+    throw new BadRequest("bad-attachment", `attachment name must be one of: ${SCREENSHOT_NAMES.join(", ")}`);
+  }
+  return v;
 }
 
 function parsePreviewInput(raw: unknown, ua: string | undefined, sha: string): ReportInput {
   const b = asObject(raw, "body");
   const component = oneOf(b.component, COMPONENTS, "bad-component");
-  const supplied = {
-    appVersion: component === "sharer" ? shortField(b.appVersion, "bad-app-version") : undefined,
-    os: component === "sharer" ? shortField(b.os, "bad-os") : undefined,
-  };
-  const { appVersion, os } = serverSide(component, ua, sha, supplied);
+  const { appVersion, os } = serverSide(component, ua, sha, { appVersion: b.appVersion, os: b.os });
 
   let log: string[] | undefined;
   if (b.log !== undefined && b.log !== null) {
@@ -132,15 +146,15 @@ function parsePreviewInput(raw: unknown, ua: string | undefined, sha: string): R
     if (typeof size !== "number" || !Number.isInteger(size) || size < 0 || size > SCREENSHOT_MAX_BYTES) {
       throw new BadRequest("bad-attachment", "attachment size must be an integer within the screenshot limit");
     }
-    attachment = { name: str(a.name, "bad-attachment", 100), size };
+    attachment = { name: attachmentName(a.name), size };
   }
   return {
     kind: oneOf(b.kind, KINDS, "bad-kind"),
     title: str(b.title, "bad-title", LIMITS.title),
     text: str(b.text, "bad-text", LIMITS.text, { empty: true }),
     component,
-    appVersion: appVersion ?? "",
-    os: os ?? "",
+    appVersion,
+    os,
     installId: installId(b.installId, "bad-install-id"),
     contactEmail: contactEmail(b.contactEmail, "bad-contact-email"),
     page: optStr(b.page, "bad-page", 2000),
@@ -159,10 +173,9 @@ function parseScreenshot(raw: unknown): SendInput["screenshot"] {
   if (raw === undefined || raw === null) return undefined;
   const s = asObject(raw, "screenshot");
   const mime = oneOf(s.mime, Object.keys(IMAGE_TYPES) as (keyof typeof IMAGE_TYPES)[], "bad-screenshot");
-  const name = str(s.name, "bad-screenshot", 100);
   const data = str(s.dataBase64, "bad-screenshot", SEND_BODY_LIMIT);
   const spec = IMAGE_TYPES[mime];
-  if (!SCREENSHOT_NAME.test(name) || !spec.ext.test(name) || !BASE64.test(data)) {
+  if (s.name !== spec.name || !BASE64.test(data)) {
     throw new BadRequest("bad-screenshot", "screenshot name, type or encoding is invalid");
   }
   const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
@@ -171,7 +184,7 @@ function parseScreenshot(raw: unknown): SendInput["screenshot"] {
   if (!spec.magic.every((m, i) => bytes[i] === m)) {
     throw new BadRequest("bad-screenshot", "screenshot content does not match its type");
   }
-  return { name, mime, bytes };
+  return { name: spec.name, mime, bytes };
 }
 
 class PayloadTooLarge extends Error {}
@@ -184,11 +197,7 @@ function parseSendInput(raw: unknown, ua: string | undefined, sha: string): Send
     throw new BadRequest("bad-fields", "protocol, product and channel are fixed");
   }
   const component = oneOf(f.component, COMPONENTS, "bad-component");
-  const supplied = {
-    appVersion: component === "sharer" ? shortField(f.app_version, "bad-app-version") : undefined,
-    os: component === "sharer" ? shortField(f.os, "bad-os") : undefined,
-  };
-  const { appVersion, os } = serverSide(component, ua, sha, supplied);
+  const { appVersion, os } = serverSide(component, ua, sha, { appVersion: f.app_version, os: f.os });
   const email = contactEmail(f.contact_email, "bad-contact-email");
 
   if (typeof p.title !== "string" || typeof p.description !== "string") {
@@ -206,8 +215,8 @@ function parseSendInput(raw: unknown, ua: string | undefined, sha: string): Send
       product: "auffi",
       kind: oneOf(f.kind, KINDS, "bad-kind"),
       component,
-      app_version: appVersion ?? "",
-      os: os ?? "",
+      app_version: appVersion,
+      os,
       channel: "stable",
       install_id: installId(f.install_id, "bad-install-id"),
       ...(email ? { contact_email: email } : {}),
