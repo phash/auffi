@@ -9,7 +9,7 @@ const ROUTES: Route[] = [
   { pattern: "/login", render: noop }, // no navLabel
   { pattern: "/devices", navLabel: "Geräte", render: noop },
   { pattern: "/account", navLabel: "Account", render: noop },
-  { pattern: "/admin/feedback", navLabel: "Feedback (Admin)", adminOnly: true, render: noop },
+  { pattern: "/admin/users", navLabel: "Nutzer (Admin)", adminOnly: true, render: noop },
   { pattern: "/admin/stats", navLabel: "Stats (Admin)", adminOnly: true, render: noop },
   { pattern: "*", render: noop },
 ];
@@ -17,7 +17,7 @@ const ROUTES: Route[] = [
 describe("visibleRoutes", () => {
   it("includes admin-only routes when isAdmin=true", () => {
     const v = visibleRoutes(ROUTES, true).map((r) => r.pattern);
-    expect(v).toEqual(["/", "/devices", "/account", "/admin/feedback", "/admin/stats"]);
+    expect(v).toEqual(["/", "/devices", "/account", "/admin/users", "/admin/stats"]);
   });
 
   it("hides admin-only routes when isAdmin=false (UX gate, backend still enforces)", () => {
@@ -34,7 +34,7 @@ describe("visibleRoutes", () => {
 
 describe("isAdminGatedPath", () => {
   it("is true for a pathname that resolves to an adminOnly route", () => {
-    expect(isAdminGatedPath(ROUTES, BASE_PATH + "/admin/feedback")).toBe(true);
+    expect(isAdminGatedPath(ROUTES, BASE_PATH + "/admin/users")).toBe(true);
     expect(isAdminGatedPath(ROUTES, BASE_PATH + "/admin/stats/")).toBe(true);
   });
 

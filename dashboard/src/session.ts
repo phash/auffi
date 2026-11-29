@@ -3,7 +3,7 @@
 // The dashboard probes /api/me exactly here — nowhere else. Boot and
 // every auth-changing transition (login, logout, password change,
 // account deletion) call `refreshSession()`; interested modules
-// (main.ts nav-gate, feedback FAB, router admin-gate) read the cached
+// (main.ts nav-gate, report contact email, router admin-gate) read the cached
 // flags via `isAdmin()`/`isLoggedIn()` and react to transitions via
 // `onSessionChange`. This replaces the old one-shot bootstrap probe
 // that left nav/gates/FAB stale after SPA-only login/logout.
@@ -18,9 +18,10 @@ import { navigate } from "./router.js";
 export interface SessionState {
   loggedIn: boolean;
   admin: boolean;
+  email: string | null;
 }
 
-const ANONYMOUS: SessionState = { loggedIn: false, admin: false };
+const ANONYMOUS: SessionState = { loggedIn: false, admin: false, email: null };
 
 let current: SessionState = ANONYMOUS;
 // False until the first probe has answered. Before that, "anonymous" is a
@@ -64,10 +65,12 @@ export function onSessionChange(listener: Listener): () => void {
 export async function refreshSession(): Promise<SessionState> {
   const me = await getMe();
   const next: SessionState = me.ok
-    ? { loggedIn: true, admin: me.data.admin === true }
+    ? { loggedIn: true, admin: me.data.admin === true, email: me.data.email }
     : ANONYMOUS;
   const changed =
-    !resolved || next.loggedIn !== current.loggedIn || next.admin !== current.admin;
+    !resolved || next.loggedIn !== current.loggedIn ||
+    next.admin !== current.admin ||
+    next.email !== current.email;
   current = next;
   resolved = true;
   if (changed) {
@@ -79,7 +82,7 @@ export async function refreshSession(): Promise<SessionState> {
 /**
  * Send the user to /login after the backend ended their session (401,
  * logout, password change, account deletion) and re-probe, so nav, the
- * admin gate, "Abmelden" and the FAB stop showing the stale session.
+ * admin gate and "Abmelden" stop showing the stale session.
  */
 export function redirectToLogin(query: string = ""): void {
   navigate("/login" + query);

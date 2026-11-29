@@ -3,8 +3,8 @@
 // Verdichtete KPI-Kacheln aus /api/admin/stats + /api/admin/stats/codes.
 // Bewusst KEINE Detail-Charts hier — die wohnen unter `/admin/stats`
 // (renderAdminStats). Diese Page ist die Landing-Page nach dem Klick
-// auf den "Admin"-Link und führt von dort weiter zu /admin/users,
-// /admin/feedback, /admin/stats.
+// auf den "Admin"-Link und führt von dort weiter zu /admin/users
+// und /admin/stats.
 
 import {
   fetchAdminCodeStats,
@@ -179,7 +179,6 @@ function renderKpis(
   for (const [href, label] of [
     ["/admin/users", "Nutzer-Liste durchsuchen"],
     ["/admin/stats", "Detaillierte Statistiken (Code-Mints pro Tag)"],
-    ["/admin/feedback", "Feedback-Inbox"],
   ] as const) {
     const li = document.createElement("li");
     const a = document.createElement("a");

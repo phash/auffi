@@ -169,14 +169,14 @@ describe("admin-only route gating (gh #53)", () => {
     const root = document.createElement("div");
     const rs: Route[] = [
       {
-        pattern: "/admin/feedback",
+        pattern: "/admin/stats",
         adminOnly: true,
         render: () => {
-          rendered = "feedback";
+          rendered = "stats";
         },
       },
     ];
-    window.history.pushState({}, "", BASE_PATH + "/admin/feedback");
+    window.history.pushState({}, "", BASE_PATH + "/admin/stats");
     const r = createRouter(root, rs, undefined, undefined, {
       isAdmin: () => true,
       renderAdminForbidden: () => {
@@ -184,7 +184,7 @@ describe("admin-only route gating (gh #53)", () => {
       },
     });
     r.start();
-    expect(rendered).toBe("feedback");
+    expect(rendered).toBe("stats");
     r.stop();
   });
 
@@ -193,14 +193,14 @@ describe("admin-only route gating (gh #53)", () => {
     const root = document.createElement("div");
     const rs: Route[] = [
       {
-        pattern: "/admin/feedback",
+        pattern: "/admin/stats",
         adminOnly: true,
         render: () => {
-          rendered = "feedback";
+          rendered = "stats";
         },
       },
     ];
-    window.history.pushState({}, "", BASE_PATH + "/admin/feedback");
+    window.history.pushState({}, "", BASE_PATH + "/admin/stats");
     const r = createRouter(root, rs, undefined, undefined, {
       isAdmin: () => false,
       renderAdminForbidden: () => {
@@ -242,10 +242,10 @@ describe("admin-only route gating (gh #53)", () => {
     const root = document.createElement("div");
     const rs: Route[] = [
       {
-        pattern: "/admin/feedback",
+        pattern: "/admin/stats",
         adminOnly: true,
         render: () => {
-          rendered = "feedback";
+          rendered = "stats";
         },
       },
       {
@@ -255,7 +255,7 @@ describe("admin-only route gating (gh #53)", () => {
         },
       },
     ];
-    window.history.pushState({}, "", BASE_PATH + "/admin/feedback");
+    window.history.pushState({}, "", BASE_PATH + "/admin/stats");
     const depth = window.history.length;
     const r = createRouter(root, rs, undefined, undefined, {
       isAdmin: () => false,
@@ -278,15 +278,15 @@ describe("admin-only route gating (gh #53)", () => {
     const root = document.createElement("div");
     const rs: Route[] = [
       {
-        pattern: "/admin/feedback",
+        pattern: "/admin/stats",
         adminOnly: true,
         render: () => {
-          rendered = "feedback";
+          rendered = "stats";
         },
       },
       { pattern: "/login", render: () => undefined },
     ];
-    window.history.pushState({}, "", BASE_PATH + "/admin/feedback");
+    window.history.pushState({}, "", BASE_PATH + "/admin/stats");
     const r = createRouter(root, rs, undefined, undefined, {
       isAdmin: () => false,
       isLoggedIn: () => true,
@@ -297,7 +297,7 @@ describe("admin-only route gating (gh #53)", () => {
     });
     r.start();
     expect(rendered).toBe("forbidden");
-    expect(window.location.pathname).toBe(BASE_PATH + "/admin/feedback");
+    expect(window.location.pathname).toBe(BASE_PATH + "/admin/stats");
     r.stop();
   });
 
@@ -306,14 +306,14 @@ describe("admin-only route gating (gh #53)", () => {
     const root = document.createElement("div");
     const rs: Route[] = [
       {
-        pattern: "/admin/feedback",
+        pattern: "/admin/stats",
         adminOnly: true,
         render: () => {
-          rendered = "feedback";
+          rendered = "stats";
         },
       },
     ];
-    window.history.pushState({}, "", BASE_PATH + "/admin/feedback");
+    window.history.pushState({}, "", BASE_PATH + "/admin/stats");
     const r = createRouter(root, rs, undefined, undefined, {
       isAdmin: () => false,
       isLoggedIn: () => false,

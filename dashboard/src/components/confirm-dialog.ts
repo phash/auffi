@@ -1,7 +1,7 @@
 // Styled yes/no confirm — the no-reason sibling of confirmWithReason.
 //
 // Replaces native window.confirm()/alert() for destructive actions that
-// don't capture an audit reason (feedback delete, device unpair), so the
+// don't capture an audit reason (device unpair), so the
 // whole dashboard shares one on-brand, accessible confirm surface instead
 // of three different patterns. Resolves `true` on confirm, `false` on
 // cancel / Escape / backdrop-click.

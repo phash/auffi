@@ -1,7 +1,7 @@
 /**
  * Keep keyboard focus inside an open modal and wire Escape-to-close.
  *
- * The dashboard's modals (confirm-with-reason, feedback FAB) declare
+ * The dashboard's modals (confirm-with-reason, confirm-dialog) declare
  * `role="dialog" aria-modal="true"`, which promises assistive tech that
  * focus is confined — but the overlay alone doesn't confine Tab. Without a
  * trap, Tab walks into the background page behind the modal.

@@ -3,7 +3,7 @@
 // Aggregiert /api/admin/stats (Users, Devices, Connections, System) und
 // /api/admin/stats/codes (Code-Mints — DB-Tracking, parallel zu Matomo).
 // Non-Admin-Aufruf landet auf einem 403 vom Backend; der UI zeigt das
-// dann inline genauso wie der admin-feedback-View.
+// dann inline genauso wie die anderen Admin-Views.
 
 import {
   fetchAdminCodeStats,
