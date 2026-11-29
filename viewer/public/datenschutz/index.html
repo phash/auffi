@@ -565,7 +565,8 @@
           <li>Art der Meldung, Titel und Beschreibung (dein Text).</li>
           <li>
             Ein automatischer Kontextblock: Seite bzw. Komponente
-            (Website, Dashboard oder Sharer), Seitenpfad ohne Query-String,
+            (Website, Dashboard oder Sharer), Seitenpfad ohne Query-String
+            (bei Einmal-Links wie „Passwort zurücksetzen“ ohne den Token),
             Version, Browser-Familie, Betriebssystem, Zeitpunkt und die
             zuletzt angezeigte Fehlermeldung.
           </li>
@@ -581,14 +582,17 @@
           <li>Optional: ein Screenshot, den du selbst anhängst.</li>
           <li>
             Optional: deine E-Mail-Adresse, falls wir dir antworten dürfen.
+            Im Dashboard ist das Feld mit der E-Mail-Adresse deines
+            angemeldeten Kontos vorausgefüllt; du kannst es leeren, dann
+            wird keine Adresse gesendet.
           </li>
           <li>
             Eine zufällige Installations-ID. Sie wird erst erzeugt, wenn du
             die Vorschau anforderst (nicht beim Laden der Seite), und liegt
             im Browser-Speicher (<code>localStorage</code>) bzw. im
             Einstellungsspeicher der Sharer-App (Schlüssel
-            <code>report_install_id</code>). Sie ordnet Meldungen derselben Installation
-            zu und dient dem Missbrauchsschutz; sie enthält keine
+            <code>report_install_id</code>). Sie dient nur dazu, Meldungen
+            derselben Installation einander zuzuordnen; sie enthält keine
             Personendaten.
           </li>
         </ul>
