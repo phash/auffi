@@ -40,9 +40,6 @@ services:
     environment:
       # Shown as `web-<sha>` in reports from the browser surfaces.
       AUFFI_BUILD_SHA: ${APP_VERSION:-dev}
-      # Empty = reporting off (preview works, send answers 503).
-      REPORT_KEY: ${REPORT_KEY:-}
-      REPORT_BASE_URL: ${REPORT_BASE_URL:-}
     expose:
       - "8080"
     volumes:
