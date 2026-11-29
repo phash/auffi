@@ -244,7 +244,9 @@
             <strong>Lokales Diagnose-Protokoll:</strong> Die App schreibt
             technische Meldungen in die Datei <code>auffi-debug.log</code>
             im Temp-Ordner deines Rechners. Diese Datei bleibt auf deinem
-            Gerät und wird nicht an uns übertragen.
+            Gerät, außer du setzt in „Problem melden“ (§9b) den Haken bei
+            „Technisches Protokoll anhängen“: Dann wird ein bereinigter
+            Auszug (höchstens 200 Zeilen) mitgesendet.
           </li>
         </ul>
       </section>
@@ -561,18 +563,27 @@
           <li>Art der Meldung, Titel und Beschreibung (dein Text).</li>
           <li>
             Ein automatischer Kontextblock: Seite bzw. Komponente
-            (Website, Dashboard oder Sharer), Version, Browser-Familie,
-            Betriebssystem und Zeitpunkt.
+            (Website, Dashboard oder Sharer), Seitenpfad ohne Query-String,
+            Version, Browser-Familie, Betriebssystem, Zeitpunkt und die
+            zuletzt angezeigte Fehlermeldung.
           </li>
-          <li>Optional: ein bereinigtes Protokoll der letzten Meldungen der App.</li>
+          <li>
+            Optional („Technisches Protokoll anhängen“): ein bereinigtes
+            technisches Protokoll mit höchstens 200 Zeilen. Quelle ist im
+            Browser (Website, Dashboard) das im Arbeitsspeicher geführte
+            Verbindungsprotokoll, in der Sharer-App das Ende der Datei
+            <code>auffi-debug.log</code>.
+          </li>
           <li>Optional: ein Screenshot, den du selbst anhängst.</li>
           <li>
             Optional: deine E-Mail-Adresse, falls wir dir antworten dürfen.
           </li>
           <li>
-            Eine zufällige Installations-ID, die im Browser-Speicher
-            (<code>localStorage</code>) bzw. in den Einstellungen der
-            Sharer-App liegt. Sie ordnet Meldungen derselben Installation
+            Eine zufällige Installations-ID. Sie wird erst erzeugt, wenn du
+            die Vorschau anforderst (nicht beim Laden der Seite), und liegt
+            im Browser-Speicher (<code>localStorage</code>) bzw. im
+            Einstellungsspeicher der Sharer-App (Schlüssel
+            <code>report_install_id</code>). Sie ordnet Meldungen derselben Installation
             zu und dient dem Missbrauchsschutz; sie enthält keine
             Personendaten.
           </li>
@@ -581,11 +592,15 @@
           <strong>Ablauf:</strong> Der Auffi-Server bereinigt den Text
           (E-Mail-Adressen, IP-Adressen, Verbindungscodes und Zugangsdaten
           werden maskiert), speichert selbst nichts und leitet die Meldung
-          an das Meldesystem von MR Development
-          (<code>report.mr-development.de</code>) weiter, das vom selben
-          Betreiber betrieben wird (siehe §2). Dort sind Meldungen nur für den Betreiber
+          an das Meldesystem
+          <code>report.mr-development.de</code> weiter, ein Dienst von
+          Manuel Rödig (Verantwortlicher nach §2, unter dem Namen
+          MR Development). Es gibt keinen Dritten und keine
+          Auftragsverarbeitung. Dort sind Meldungen nur für den Betreiber
           sichtbar – und für das Konto, dessen bestätigte E-Mail-Adresse
-          mit deiner optional angegebenen Adresse übereinstimmt. Der
+          mit deiner optional angegebenen Adresse übereinstimmt. Öffentlich
+          wird eine Meldung nur, wenn der Betreiber sie von Hand
+          veröffentlicht, nie automatisch. Der
           Server-Log enthält nur den üblichen IP-Prefix-Eintrag (§4), nie
           den Inhalt einer Meldung.
         </p>
@@ -594,8 +609,8 @@
           (Fehlerbehebung und Verbesserung des Dienstes) für die Meldung
           selbst; Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung durch die
           freiwillige Eingabe) für die optionale E-Mail-Adresse.
-          <strong>Aufbewahrung:</strong> Meldungen werden nach ihrer
-          Erledigung gelöscht. Du kannst jederzeit unter
+          <strong>Aufbewahrung:</strong> Meldungen werden gelöscht, sobald sie
+          für die Fehlerbehebung nicht mehr benötigt werden. Du kannst jederzeit unter
           <a href="mailto:phash@phash.de">phash@phash.de</a> die Löschung
           deiner Meldung verlangen (§3).
         </p>
