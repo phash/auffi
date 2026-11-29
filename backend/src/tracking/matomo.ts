@@ -45,7 +45,12 @@ export function createMatomoTracker(cfg: MatomoConfig): MatomoTracker {
       try {
         await fetch(cfg.trackerUrl, {
           method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            // undici's default UA "node" matches Matomo's bot list: the hit
+            // is answered 200 and then silently discarded.
+            "User-Agent": "Auffi-Backend",
+          },
           body: body.toString(),
           // Fail fast: without a timeout a half-open tracker (accepts TCP,
           // never responds) holds a socket per code mint for undici's

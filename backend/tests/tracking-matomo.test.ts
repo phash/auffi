@@ -83,6 +83,12 @@ describe("createMatomoTracker — POST payload", () => {
     );
   });
 
+  it("sends a non-bot User-Agent so Matomo does not drop the hit", async () => {
+    await tracker.trackCodeCreated();
+    const headers = new Headers(probe.calls[0].init?.headers);
+    expect(headers.get("user-agent")).toBe("Auffi-Backend");
+  });
+
   it("includes the required Matomo event params", async () => {
     await tracker.trackCodeCreated();
     const body = parseBody(probe.calls[0].init);
