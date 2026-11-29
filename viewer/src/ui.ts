@@ -14,6 +14,7 @@ import { CompactBarController } from "./compact-bar.js";
 import { friendlyJoinError, connectTimeoutMessage } from "./connect-messages.js";
 import { trapFocus } from "./focus-trap.js";
 import { t } from "./i18n.js";
+import { reportLog, setLastError, lastError } from "./report-log.js";
 import type { StatusKind } from "./status-kind.js";
 
 // gh #40: lazy singleton — initialized in setupUi() once the DOM is
@@ -198,6 +199,7 @@ export function bindUI(backendWsUrl: string): void {
   const refreshBtn = document.getElementById("refresh-btn") as HTMLButtonElement | null;
   const reconnectWrap = document.getElementById("reconnect-wrap") as HTMLElement | null;
   const reconnectBtn = document.getElementById("reconnect-btn") as HTMLButtonElement | null;
+  const reportErrorBtn = document.getElementById("report-error") as HTMLButtonElement | null;
 
   const fileSendBtn = document.getElementById("file-send-btn") as HTMLButtonElement;
   const fileInput = document.getElementById("file-input") as HTMLInputElement;
@@ -609,6 +611,9 @@ export function bindUI(backendWsUrl: string): void {
   }
 
   function teardown(reason: string, kind: StatusKind = "info", canReconnect = false): void {
+    reportLog.push(`teardown ${kind}: ${reason}`);
+    setLastError(kind === "err" ? reason : undefined);
+    if (reportErrorBtn) reportErrorBtn.hidden = kind !== "err";
     // Invalidate any in-flight doConnect continuation (see connectGeneration).
     connectGeneration++;
     clearIceGraceTimer();
@@ -799,6 +804,9 @@ export function bindUI(backendWsUrl: string): void {
     sessionTracker = new SessionTracker();
     lastCode = code;
     hideReconnect();
+    setLastError(undefined);
+    if (reportErrorBtn) reportErrorBtn.hidden = true;
+    reportLog.push("connect started, waiting for sharer confirmation");
     setStatus(t("status.awaitingConfirm"), "info");
     connectBtn.disabled = true;
     showConnectingControls();
@@ -816,6 +824,7 @@ export function bindUI(backendWsUrl: string): void {
       clearConnectTimeout();
       connectTimeout = setTimeout(() => {
         connectTimeout = null;
+        reportLog.push(`connect timeout after ${ms / 1000}s (confirmed=${confirmed}, relay=${relayAvailable})`);
         teardown(connectTimeoutMessage({ confirmed, relayAvailable }), "err", true);
       }, ms);
     };
@@ -893,7 +902,10 @@ export function bindUI(backendWsUrl: string): void {
       peer.onIceCandidate((candidate) => {
         if (candidate) signaling?.sendRelay({ kind: "ice", candidate } satisfies RelayIce);
       });
-      peer.onIceState((state) => iceState.handle(state));
+      peer.onIceState((state) => {
+        reportLog.push(`ice ${state}`);
+        iceState.handle(state);
+      });
       peer.onConnectionType((type) => {
         setConnectionType(type);
         sessionTracker.setConnectionType(type);
@@ -970,6 +982,7 @@ export function bindUI(backendWsUrl: string): void {
 
       signaling.onDisconnect((reason) => {
         hidePwPrompt();
+        reportLog.push(`signaling disconnect: ${reason}`);
         const friendly = friendlyJoinError(reason);
         teardown(friendly.text, friendly.kind, true);
       });
@@ -984,6 +997,7 @@ export function bindUI(backendWsUrl: string): void {
           // confirmation window to the shorter media window: we now expect a
           // decoded frame promptly, or it's a relay/firewall problem.
           confirmed = true;
+          reportLog.push("sharer confirmed, waiting for media");
           armConnectTimeout(CONNECT_MEDIA_TIMEOUT_MS);
           hidePwPrompt();
           if (unattended) {
@@ -1011,11 +1025,16 @@ export function bindUI(backendWsUrl: string): void {
           // Map every terminal failure (wrong/expired code, decline, lockout,
           // rate-limit, protocol error) to friendly German copy so the
           // non-technical helper never sees a raw protocol token.
+          reportLog.push(`join failed: ${msg}`);
           const friendly = friendlyJoinError(msg);
           teardown(friendly.text, friendly.kind, true);
         });
     });
   }
+
+  reportErrorBtn?.addEventListener("click", () => {
+    window.AuffiReport?.open({ kind: "crash", lastError: lastError() });
+  });
 
   connectBtn.addEventListener("click", () => {
     const code = codeInput.value.trim();

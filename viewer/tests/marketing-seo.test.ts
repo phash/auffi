@@ -448,3 +448,26 @@ describe("static pages — CSP style-src 'self'", () => {
     });
   }
 });
+
+// --- Problem melden: every static page carries the shared report dialog ------
+describe("report dialog on static pages", () => {
+  const extra = [
+    "viewer/index.html",
+    "viewer/en/index.html",
+    "viewer/public/datenschutz/index.html",
+    "viewer/public/impressum/index.html",
+  ];
+  const files = [...new Set([...PAGES.map((p) => p.file), ...extra])];
+
+  it.each(files)("%s loads /report-dialog.js and links a footer trigger", (file) => {
+    const html = readFileSync(f(file), "utf-8");
+    const d = new JSDOM(html).window.document;
+    expect(d.querySelector('script[src="/report-dialog.js"]')).not.toBeNull();
+    expect(d.querySelector('link[href="/report-dialog.css"]')).not.toBeNull();
+    const btn = d.querySelector("#site-footer button.site-footer__report[data-auffi-report]");
+    expect(btn).not.toBeNull();
+    const en = /<html[^>]*lang="en"/.test(html);
+    expect(btn?.textContent?.trim()).toBe(en ? "Report a problem" : "Problem melden");
+    expect(html).not.toMatch(/feedback-fab\.(js|css)/);
+  });
+});

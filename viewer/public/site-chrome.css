@@ -491,7 +491,25 @@ a:hover { border-bottom-color: currentColor; }
   color: var(--fg);
   border-bottom-color: var(--fg);
 }
-#site-footer a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+#site-footer a:focus-visible,
+#site-footer .site-footer__report:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+#site-footer .site-footer__report {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 100ms ease, border-color 100ms ease;
+}
+#site-footer .site-footer__report:hover {
+  color: var(--fg);
+  border-bottom-color: var(--fg);
+}
 
 .footer-donate {
   display: inline-flex;
@@ -503,6 +521,7 @@ a:hover { border-bottom-color: currentColor; }
 @media (max-width: 760px) {
   :root { --footer-height: 96px; }
   #site-footer { justify-content: center; text-align: center; }
+  #site-footer .legal-links { white-space: normal; }
   .footer-donate { margin-left: 0; }
 }
 

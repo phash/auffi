@@ -34,6 +34,11 @@ export function buildUiTestDOM(): void {
   statusEl.id = "status";
   app.appendChild(statusEl);
 
+  const reportErrorBtn = document.createElement("button");
+  reportErrorBtn.id = "report-error";
+  reportErrorBtn.hidden = true;
+  app.appendChild(reportErrorBtn);
+
   const reconnectWrap = document.createElement("div");
   reconnectWrap.id = "reconnect-wrap";
   // CSS .reconnect-wrap is display:none by default; .active toggles visible.
