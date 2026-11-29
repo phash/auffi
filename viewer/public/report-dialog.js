@@ -175,9 +175,14 @@
 
   let memoryInstallId = null;
 
+  // randomUUID needs a secure context; a self-hosted fork on plain http (LAN
+  // IP) only has getRandomValues. The id is a correlation handle, not a secret.
   function uuid() {
-    if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
-    const b = window.crypto.getRandomValues(new Uint8Array(16));
+    const c = window.crypto;
+    if (c && typeof c.randomUUID === "function") return c.randomUUID();
+    const b = new Uint8Array(16);
+    if (c && typeof c.getRandomValues === "function") c.getRandomValues(b);
+    else for (let i = 0; i < 16; i += 1) b[i] = Math.floor(Math.random() * 256);
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     const hex = Array.prototype.map.call(b, function (x) {
@@ -252,6 +257,9 @@
   const draft = { kind: "bug", title: "", text: "", email: null, includeLog: true, shot: null, lastError: "" };
 
   let ui = null;
+  // Never reset: a reply from a closed dialog must not match a view of the
+  // next one.
+  let viewSeq = 0;
 
   function configure(opts) {
     const o = opts || {};
@@ -295,7 +303,7 @@
     if (!ui) return;
     if (e.key === "Escape") {
       e.preventDefault();
-      close();
+      requestClose();
       return;
     }
     if (e.key !== "Tab") return;
@@ -315,6 +323,10 @@
 
   function open(opts, trigger) {
     const o = opts || {};
+    if (ui && ui.sending) {
+      ui.heading.focus();
+      return;
+    }
     if (o.kind === "bug" || o.kind === "feedback" || o.kind === "crash") draft.kind = o.kind;
     else if (draft.kind === "crash") draft.kind = "bug";
     draft.lastError = typeof o.lastError === "string" ? o.lastError : "";
@@ -338,9 +350,9 @@
     );
     const overlay = h("div", { className: "auffi-report" }, [dialog]);
     overlay.addEventListener("click", function (e) {
-      if (e.target === overlay) close();
+      if (e.target === overlay) requestClose();
     });
-    closeBtn.addEventListener("click", close);
+    closeBtn.addEventListener("click", requestClose);
 
     ui = {
       copy: copy,
@@ -352,6 +364,8 @@
       context: null,
       contextPromise: null,
       preview: null,
+      previewShot: null,
+      sending: false,
       seq: 0,
     };
     const current = ui;
@@ -364,6 +378,12 @@
     showForm();
   }
 
+  // Closing mid-send would drop the outcome: the ref never shows and the
+  // kept draft invites a duplicate report against the 5/h budget.
+  function requestClose() {
+    if (ui && !ui.sending) close();
+  }
+
   function close() {
     if (!ui) return;
     const back = ui.returnFocus;
@@ -374,7 +394,8 @@
   }
 
   function setView(name, title, content) {
-    ui.seq += 1;
+    viewSeq += 1;
+    ui.seq = viewSeq;
     ui.heading.textContent = title;
     const view = h("div", { className: "auffi-report-view", "data-report-view": name }, content);
     ui.body.replaceChildren(view);
@@ -385,7 +406,7 @@
   // Guards async completions: a reply that lands after the user moved on
   // (closed, went back, reopened) must not repaint the dialog.
   function stillAt(seq) {
-    return ui !== null && ui.seq === seq;
+    return ui !== null && ui.seq === seq && viewSeq === seq;
   }
 
   function button(text, action, primary) {
@@ -604,7 +625,7 @@
     const previewBtn = button(copy.preview, "preview", true);
     const saveSlot = h("div", { className: "auffi-report-save-slot" });
 
-    const form = h("form", { className: "auffi-report-form", noValidate: true }, [
+    const lock = h("fieldset", { className: "auffi-report-lock" }, [
       kindPicker(copy),
       field(copy.title, titleInput, [counter("auffi-report-title-count", titleInput, TITLE_MAX)]),
       field(copy.text, textInput, [counter("auffi-report-text-count", textInput, TEXT_MAX)]),
@@ -617,6 +638,7 @@
       saveSlot,
       h("div", { className: "auffi-report-actions" }, [cancel, previewBtn]),
     ]);
+    const form = h("form", { className: "auffi-report-form", noValidate: true }, [lock]);
 
     const view = setView("form", copy.heading, [form]);
     const seq = ui.seq;
@@ -628,7 +650,7 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (previewBtn.disabled) return;
+      if (lock.disabled) return;
       if (!draft.title.trim()) {
         titleInput.setAttribute("aria-invalid", "true");
         setStatus(status, copy.titleMissing, true);
@@ -636,16 +658,16 @@
         return;
       }
       saveSlot.replaceChildren();
-      previewBtn.disabled = true;
+      lock.disabled = true;
       setStatus(status, copy.preparing, false);
-      requestPreview(seq, status, previewBtn, saveSlot);
+      requestPreview(seq, status, lock, previewBtn, saveSlot);
     });
 
     titleInput.focus();
     return view;
   }
 
-  function buildPreviewBody(ctx, installId) {
+  function buildPreviewBody(ctx, installId, shot) {
     const body = {
       kind: draft.kind,
       title: draft.title.trim(),
@@ -661,7 +683,7 @@
     if (draft.includeLog && hasLog(ctx)) body.log = ctx.log;
     if (typeof ctx.appVersion === "string" && ctx.appVersion) body.appVersion = ctx.appVersion;
     if (typeof ctx.os === "string" && ctx.os) body.os = ctx.os;
-    if (draft.shot) body.attachment = { name: draft.shot.name, size: draft.shot.file.size };
+    if (shot) body.attachment = { name: shot.name, size: shot.file.size };
     return body;
   }
 
@@ -714,12 +736,13 @@
     );
   }
 
-  function requestPreview(seq, status, previewBtn, saveSlot) {
+  function requestPreview(seq, status, lock, previewBtn, saveSlot) {
     const transport = config.transport;
+    const shot = draft.shot;
     ui.contextPromise
       .then(function (ctx) {
         return Promise.resolve(transport.installId()).then(function (id) {
-          const body = buildPreviewBody(ctx, id);
+          const body = buildPreviewBody(ctx, id, shot);
           return call(function () {
             return transport.preview(body);
           });
@@ -731,22 +754,26 @@
       .then(function (res) {
         if (!stillAt(seq)) return;
         if (res.status === 200 && isPreview(res.data)) {
-          showPreview(res.data);
+          showPreview(res.data, shot);
           return;
         }
-        previewBtn.disabled = false;
+        lock.disabled = false;
         setStatus(status, res.status === 200 ? ui.copy.pvGeneric : previewError(res), true);
         if (res.status === 0 || res.status >= 500 || res.status === 429) {
           saveSlot.replaceChildren(saveButton(draftFileText, status));
         }
+        previewBtn.focus();
       });
   }
 
   // ── Preview ─────────────────────────────────────────────────────────────
 
-  function showPreview(p) {
+  // The screenshot is the one the preview announced, not whatever the draft
+  // holds by the time Senden is clicked: preview = sent.
+  function showPreview(p, shot) {
     const copy = ui.copy;
     ui.preview = p;
+    ui.previewShot = shot;
     const fields = h("dl", { className: "auffi-report-fields" });
     Object.keys(p.fields).forEach(function (k) {
       fields.appendChild(h("dt", { text: k }));
@@ -780,11 +807,12 @@
     const seq = ui.seq;
     back.addEventListener("click", showForm);
     send.addEventListener("click", function () {
-      if (send.disabled) return;
+      if (ui.sending) return;
+      ui.sending = true;
       send.disabled = true;
       back.disabled = true;
       setStatus(status, copy.sending, false);
-      doSend(seq, p);
+      doSend(seq, p, shot);
     });
     ui.heading.focus();
   }
@@ -803,9 +831,8 @@
     });
   }
 
-  function doSend(seq, p) {
+  function doSend(seq, p, shot) {
     const transport = config.transport;
-    const shot = draft.shot;
     const body = { preview: { title: p.title, description: p.description, fields: p.fields } };
     (shot ? readBase64(shot.file) : Promise.resolve(null))
       .then(function (data) {
@@ -819,6 +846,7 @@
       })
       .then(function (res) {
         if (!stillAt(seq)) return;
+        ui.sending = false;
         if (res.status === 201) showResult(res.data);
         else showFailure(res);
       });
@@ -831,6 +859,7 @@
     const ref = data && data.ref !== undefined && data.ref !== null ? String(data.ref) : "";
     Object.assign(draft, { kind: "bug", title: "", text: "", email: null, shot: null, lastError: "" });
     ui.preview = null;
+    ui.previewShot = null;
     const done = button(copy.done, "done", true);
     done.addEventListener("click", close);
     const kids = [];
@@ -860,8 +889,9 @@
     const status = statusLine();
     const back = button(copy.back, "back", false);
     const p = ui.preview;
+    const shot = ui.previewShot;
     back.addEventListener("click", function () {
-      showPreview(p);
+      showPreview(p, shot);
     });
     const kids = [h("p", { className: "auffi-report-reason", text: failureReason(res) })];
     if (detail) {

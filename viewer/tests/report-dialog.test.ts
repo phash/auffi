@@ -28,7 +28,17 @@ const PREVIEW = {
   credential: "mrk_auffi_… (nicht angezeigt)",
 };
 
-type Reply = { status: number; body?: unknown } | Error;
+type Reply = { status: number; body?: unknown } | Error | Promise<{ status: number; body?: unknown }>;
+
+function deferred(): { promise: Promise<{ status: number; body?: unknown }>; resolve(v: { status: number; body?: unknown }): void } {
+  let resolve!: (v: { status: number; body?: unknown }) => void;
+  const promise = new Promise<{ status: number; body?: unknown }>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
 
 interface Env {
   window: JSDOM["window"];
@@ -44,9 +54,10 @@ function setup(opts: { lang?: string; replies?: Reply[]; before?: (w: JDOMWindow
   );
   const replies = [...(opts.replies ?? [])];
   const fetch = vi.fn(async (_url: string, _init: { body: string }) => {
-    const r = replies.shift();
-    if (r === undefined) throw new Error("unexpected fetch");
-    if (r instanceof Error) throw r;
+    const next = replies.shift();
+    if (next === undefined) throw new Error("unexpected fetch");
+    if (next instanceof Error) throw next;
+    const r = await next;
     return { status: r.status, json: async () => r.body };
   });
   (dom.window as unknown as { fetch: unknown }).fetch = fetch;
@@ -435,6 +446,101 @@ describe("report dialog", () => {
     items[items.length - 1].focus();
     env.document.dispatchEvent(new env.window.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
     expect(env.document.activeElement).toBe(items[0]);
+  });
+
+  it("traps Shift+Tab from the first element to the last", () => {
+    const env = setup();
+    const dialog = openFromFooter(env);
+    const items = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => !(el instanceof env.window.HTMLInputElement && el.type === "radio" && !el.checked));
+    items[0].focus();
+    env.document.dispatchEvent(
+      new env.window.KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }),
+    );
+    expect(env.document.activeElement).toBe(items[items.length - 1]);
+  });
+
+  it("ignores a stale preview reply after close and reopen", async () => {
+    const late = deferred();
+    const env = setup({ replies: [late.promise] });
+    openFromFooter(env);
+    type(env, "#auffi-report-title-input", "Alt");
+    q(env, "[data-report-action=preview]").click();
+    await vi.waitFor(() => expect(env.fetch).toHaveBeenCalledTimes(1));
+    env.document.dispatchEvent(new env.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    openFromFooter(env);
+    late.resolve({ status: 200, body: PREVIEW });
+    await tick();
+    await tick();
+    expect(env.document.querySelector(".auffi-report-pre")).toBeNull();
+    expect(env.document.querySelector("[data-report-view=form]")).not.toBeNull();
+    expect(q<HTMLButtonElement>(env, "[data-report-action=preview]").disabled).toBe(false);
+  });
+
+  it("locks the form while the preview runs and sends only the previewed screenshot", async () => {
+    const pending = deferred();
+    const env = setup({ replies: [pending.promise, { status: 201, body: { ref: "AUF-1" } }] });
+    openFromFooter(env);
+    type(env, "#auffi-report-title-input", "Ohne Bild");
+    q(env, "[data-report-action=preview]").click();
+    await vi.waitFor(() => expect(env.fetch).toHaveBeenCalledTimes(1));
+    expect(q<HTMLFieldSetElement>(env, ".auffi-report-lock").disabled).toBe(true);
+    const input = q<HTMLInputElement>(env, "#auffi-report-shot");
+    const late = new env.window.File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "spaet.png", { type: "image/png" });
+    Object.defineProperty(input, "files", { configurable: true, value: [late] });
+    input.dispatchEvent(new env.window.Event("change", { bubbles: true }));
+    pending.resolve({ status: 200, body: PREVIEW });
+    await vi.waitFor(() => expect(env.document.querySelector(".auffi-report-pre")).not.toBeNull());
+    q(env, "[data-report-action=send]").click();
+    await vi.waitFor(() => expect(env.document.querySelector("[data-report-view=result]")).not.toBeNull());
+    expect(env.bodies("/api/report/preview")[0]).not.toHaveProperty("attachment");
+    expect(env.bodies("/api/report/send")[0]).not.toHaveProperty("screenshot");
+  });
+
+  it("keeps the dialog open during a send and still shows the outcome", async () => {
+    const pending = deferred();
+    const env = setup({ replies: [{ status: 200, body: PREVIEW }, pending.promise] });
+    openFromFooter(env);
+    await fillAndPreview(env);
+    q(env, "[data-report-action=send]").click();
+    await vi.waitFor(() => expect(env.fetch).toHaveBeenCalledTimes(2));
+    env.document.dispatchEvent(new env.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    q(env, ".auffi-report-close").click();
+    q(env, ".auffi-report").click();
+    (env.window as unknown as { AuffiReport: { open(o?: object): void } }).AuffiReport.open({ kind: "feedback" });
+    expect(env.document.querySelector(".auffi-report-pre")).not.toBeNull();
+    pending.resolve({ status: 201, body: { ref: "AUF-77" } });
+    await vi.waitFor(() => expect(env.document.querySelector("[data-report-view=result]")).not.toBeNull());
+    expect(q(env, ".auffi-report-dialog").textContent).toContain("AUF-77");
+    env.document.dispatchEvent(new env.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    openFromFooter(env);
+    expect(q<HTMLInputElement>(env, "#auffi-report-title-input").value).toBe("");
+    expect(q<HTMLTextAreaElement>(env, "#auffi-report-text").value).toBe("");
+  });
+
+  it("a double click on Senden sends exactly once", async () => {
+    const pending = deferred();
+    const env = setup({ replies: [{ status: 200, body: PREVIEW }, pending.promise] });
+    openFromFooter(env);
+    await fillAndPreview(env);
+    const send = q(env, "[data-report-action=send]");
+    send.click();
+    send.click();
+    pending.resolve({ status: 201, body: { ref: "AUF-2" } });
+    await vi.waitFor(() => expect(env.document.querySelector("[data-report-view=result]")).not.toBeNull());
+    expect(env.bodies("/api/report/send")).toHaveLength(1);
+  });
+
+  it("returns focus to the preview button after a failed preview", async () => {
+    const env = setup({ replies: [{ status: 400, body: { error: "bad-contact-email", message: "x" } }] });
+    openFromFooter(env);
+    type(env, "#auffi-report-title-input", "Mail falsch");
+    q(env, "[data-report-action=preview]").click();
+    await vi.waitFor(() => expect(q(env, ".auffi-report-status").textContent).toContain("E-Mail-Adresse"));
+    expect(env.document.activeElement).toBe(q(env, "[data-report-action=preview]"));
   });
 
   it("counts characters against the 200/4000 limits", () => {

@@ -122,7 +122,7 @@ body.matomo-consent-shown .auffi-report-fab {
   padding: 1rem 1.25rem 1.25rem;
 }
 .auffi-report-view,
-.auffi-report-form {
+.auffi-report-lock {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
@@ -131,6 +131,13 @@ body.matomo-consent-shown .auffi-report-fab {
 .auffi-report-view pre { margin: 0; }
 
 /* ── Form fields ── */
+.auffi-report-form { margin: 0; }
+.auffi-report-lock {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
 .auffi-report-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
