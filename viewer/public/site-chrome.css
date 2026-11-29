@@ -518,7 +518,7 @@ a:hover { border-bottom-color: currentColor; }
 }
 
 /* The band wraps to two or three rows on narrow screens; reserve that. */
-@media (max-width: 760px) {
+@media (max-width: 940px) {
   :root { --footer-height: 96px; }
   #site-footer { justify-content: center; text-align: center; }
   #site-footer .legal-links { white-space: normal; }
