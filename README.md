@@ -185,6 +185,14 @@ Detaillierte Pläne und Spezifikationen: [`docs/superpowers/`](docs/superpowers/
 
 ---
 
+## Problem melden
+
+Website, Dashboard und Sharer-App haben einen „Problem melden“-Dialog (ohne Konto). Er zeigt vor dem Senden alles, was übertragen wird (Titel, Beschreibung, Kontextblock, optional bereinigtes Protokoll, Screenshot, E-Mail). Das Backend bereinigt den Text (`POST /api/report/preview`), speichert nichts und leitet die Meldung per `mrd-report-1` an das MRD-Board (`report.mr-development.de`) weiter (`POST /api/report/send`). Details: [`docs/protocol.md`](docs/protocol.md), [`docs/footguns.md`](docs/footguns.md) § Report proxy.
+
+**Self-Hosting:** `REPORT_KEY` in `.env.prod` leer lassen = Melden aus. Die Vorschau funktioniert weiter, Senden antwortet mit 503 und der Dialog bietet „Als Datei speichern“ an; es wird nie etwas an Dritte gesendet.
+
+---
+
 ## Tech-Stack
 
 | Komponente | Technologie |

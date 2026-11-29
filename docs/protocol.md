@@ -749,6 +749,12 @@ validated values (unknown keys dropped; `app_version`/`os` again server-derived 
 
 On every non-201 the client offers saving the previewed payload as a file.
 
+**Sharer (Tauri).** The webview does not call the backend itself; `sharer/src/report.ts` invokes the Rust commands in
+`sharer/src-tauri/src/report_cmd.rs`, which POST to `{backend}/api/report/{preview,send}` through
+`tls_roots::http_client()` and return `(status, body)` unchanged: `report_preview(body)`, `report_send(body)`,
+`report_log_tail()` (last lines of `auffi-debug.log`, sanitized server-side on preview) and
+`report_save_file(name, text)` (native save dialog for the file fallback; `false` = cancelled).
+
 ### `GET /api/downloads` (viewer download pages → backend)
 
 Handler: `backend/src/downloads/handlers.ts`. Public, no auth.

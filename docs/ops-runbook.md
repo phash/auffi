@@ -138,6 +138,12 @@ ssh musikersuche@musikersuche.org 'docker exec -i -w /app auffi-backend node -' 
 
 `-w /app` ist nötig, damit `require("better-sqlite3")` die `node_modules` des Images findet (stdin-Skripte lösen relativ zum CWD auf).
 
+## Problem melden: Meldeschlüssel
+
+Das Backend meldet per `mrd-report-1` an das MRD-Board (`report.mr-development.de`). Der Schlüssel (`mrk_auffi_…`) liegt auf dem Dev-Laptop in `~/.config/mrd-report-keys` (Zeile `auffi=`) und auf prod in `.env.prod` als `REPORT_KEY=` (kommt per `env_file` in den Container, nicht in `docker-compose.prod.yml`). Nach einer Änderung braucht das Backend ein Recreate: `docker compose -f docker-compose.prod.yml -f docker-compose.cluster.yml --env-file .env.prod up -d --force-recreate --no-deps backend` (ein `restart` liest `.env.prod` nicht neu).
+
+**Rotation:** In pzweb unter `/admin/meldeschluessel` einen neuen Schlüssel für das Produkt `auffi` anlegen (maximal 2 aktive pro Produkt), neuen Wert in `.env.prod` und `~/.config/mrd-report-keys` eintragen, Backend neu erzeugen, danach den alten Schlüssel in pzweb sperren. Prüfen: `POST /api/report/send` liefert 201, nicht 503/502.
+
 ## Docker Conventions
 
 - Each component that runs on a server has its own `Dockerfile` (multi-stage build).

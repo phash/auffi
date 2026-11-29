@@ -286,10 +286,6 @@
             Verbindungs-Log pro Gerät (Zeitpunkt, IP-Prefix, ob P2P oder
             TURN, übertragene Bytes)
           </li>
-          <li>
-            Feedback, das du über den Feedback-Button schickst (Kategorie,
-            Rating, Text, anonymisiertes UA-Hint wie „Chrome/Linux")
-          </li>
         </ul>
         <p>
           Verarbeitungsgrundlage: Art. 6 Abs. 1 lit. b DSGVO. Sessions
@@ -307,12 +303,8 @@
           </li>
           <li>Verbindungs-Logs: 30 Tage.</li>
           <li>
-            Feedback: bearbeitet → 1 Jahr, unbearbeitet → 2 Jahre, danach
-            automatisches Hard-Delete.
-          </li>
-          <li>
             Audit-Log (admin-side): 1 Jahr. Es protokolliert Eingriffe
-            von Admins (z.&nbsp;B. Konto sperren, Gerät oder Feedback
+            von Admins (z.&nbsp;B. Konto sperren, Gerät
             löschen) mit Zeitpunkt, betroffenem Datensatz, dessen Zustand
             vorher/nachher und dem gekürzten IP-Prefix
             (<code>84.xxx</code>) des handelnden Admins.
@@ -556,48 +548,56 @@
       </section>
 
       <section>
-        <h2 id="feedback-fab">9b. Feedback-Symbol (rechts unten)</h2>
+        <h2 id="problem-melden">9b. Problem melden</h2>
         <p>
-          Auf der Startseite (<code>/</code>), der Download-Seite
-          (<code>/download/</code>) und im Dashboard erscheint rechts
-          unten ein Feedback-Symbol — aber nur fuer eingeloggte Nutzer.
-          Dazu fragt ein JavaScript beim Laden der Seite ueber
-          <code>GET /api/me</code> ab, ob ein gueltiges Session-Cookie
-          vorhanden ist. Diese eine HTTP-Anfrage uebertragt das
-          <code>__Host-auffi_session</code>-Cookie (siehe §8) als
-          Login-Check, sendet aber keine zusaetzlichen Daten und setzt
-          keine neuen Cookies. Bei nicht-eingeloggten Besuchern antwortet
-          der Server mit HTTP 401 und das Symbol bleibt unsichtbar — die
-          Anfrage selbst hinterlaesst nur den ueblichen IP-Praefix-Eintrag
-          im Server-Log (§4).
+          Über „Problem melden“ (Fußzeile der Website, im Dashboard und in
+          der Sharer-App) kannst du einen Fehler oder eine Idee melden.
+          Du brauchst dafür kein Konto, und es wird kein Cookie gesetzt.
+          Es wird nur gesendet, was du vorher im Dialog siehst und selbst
+          bestätigst.
+        </p>
+        <p><strong>Welche Daten:</strong></p>
+        <ul>
+          <li>Art der Meldung, Titel und Beschreibung (dein Text).</li>
+          <li>
+            Ein automatischer Kontextblock: Seite bzw. Komponente
+            (Website, Dashboard oder Sharer), Version, Browser-Familie,
+            Betriebssystem und Zeitpunkt.
+          </li>
+          <li>Optional: ein bereinigtes Protokoll der letzten Meldungen der App.</li>
+          <li>Optional: ein Screenshot, den du selbst anhängst.</li>
+          <li>
+            Optional: deine E-Mail-Adresse, falls wir dir antworten dürfen.
+          </li>
+          <li>
+            Eine zufällige Installations-ID, die im Browser-Speicher
+            (<code>localStorage</code>) bzw. in den Einstellungen der
+            Sharer-App liegt. Sie ordnet Meldungen derselben Installation
+            zu und dient dem Missbrauchsschutz; sie enthält keine
+            Personendaten.
+          </li>
+        </ul>
+        <p>
+          <strong>Ablauf:</strong> Der Auffi-Server bereinigt den Text
+          (E-Mail-Adressen, IP-Adressen, Verbindungscodes und Zugangsdaten
+          werden maskiert), speichert selbst nichts und leitet die Meldung
+          an das Meldesystem von MR Development
+          (<code>report.mr-development.de</code>) weiter, das vom selben
+          Betreiber betrieben wird (siehe §2). Dort sind Meldungen nur für den Betreiber
+          sichtbar – und für das Konto, dessen bestätigte E-Mail-Adresse
+          mit deiner optional angegebenen Adresse übereinstimmt. Der
+          Server-Log enthält nur den üblichen IP-Prefix-Eintrag (§4), nie
+          den Inhalt einer Meldung.
         </p>
         <p>
-          <strong>Auf Impressum und Datenschutz selbst</strong> (also auf
-          dieser Seite und unter <code>/impressum/</code>) wird das Symbol
-          bewusst NICHT geladen — Pflichtseiten ohne aktive Nutzer-Interaktion
-          sollen keine Cookies versenden. Wenn du Feedback zur Rechtstext-
-          Formulierung geben moechtest, nutze bitte
-          <a href="mailto:phash@phash.de">phash@phash.de</a>.
-        </p>
-        <p>
-          Klickst du auf das Symbol, oeffnet sich ein Eingabefeld. Beim
-          Abschicken sendet der Browser einen <code>POST /api/feedback</code>
-          mit deinem Text, dem Session-Cookie, und einem Hinweis auf die
-          Quell-Seite (<code>source="viewer"</code> oder
-          <code>source="dashboard"</code>) sowie der Browser-/OS-Familie
-          (z.&nbsp;B. <code>Chrome/Linux</code>). Auch die Sharer-App bietet
-          im Modus „Fernzugriff ohne Anwesenheit" ein Feedback-Formular
-          (<code>source="sharer"</code>): Sie meldet sich dabei mit ihrem
-          Geräte-Token an, und das Feedback wird dem Konto zugeordnet, dem
-          das gekoppelte Gerät gehört. Verarbeitungsgrundlage:
-          Art. 6 Abs. 1 lit. f DSGVO (Wartung + Verbesserung des Dienstes).
-          Inhalt + Zeitpunkt der Einreichung werden gespeichert und sind
-          nur fuer Admins sichtbar. Antwortet ein Admin, geht die Antwort
-          per E-Mail an die in deinem Konto hinterlegte Adresse (siehe §7).
-          <strong>Aufbewahrung:</strong> 1 Jahr nach Bearbeitung („Erledigt"),
-          spaetestens 2 Jahre nach Einreichung; die Audit-Eintraege ueber
-          Feedback-Aktionen werden gleichzeitig mit dem Feedback selbst
-          geloescht (kein laengeres Audit-Schatten-Leben des Inhalts).
+          Verarbeitungsgrundlage: Art. 6 Abs. 1 lit. f DSGVO
+          (Fehlerbehebung und Verbesserung des Dienstes) für die Meldung
+          selbst; Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung durch die
+          freiwillige Eingabe) für die optionale E-Mail-Adresse.
+          <strong>Aufbewahrung:</strong> Meldungen werden nach ihrer
+          Erledigung gelöscht. Du kannst jederzeit unter
+          <a href="mailto:phash@phash.de">phash@phash.de</a> die Löschung
+          deiner Meldung verlangen (§3).
         </p>
       </section>
 
