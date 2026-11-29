@@ -77,6 +77,25 @@ describe("report wiring", () => {
     });
   });
 
+  it("drops the contact email when the session ends", async () => {
+    await bootDashboard(200);
+    await vi.waitFor(() =>
+      expect(configured[configured.length - 1].contactEmail).toBe("helfer@example.com"),
+    );
+    const { _setApiClientForTests } = await import("../src/api.js");
+    const { refreshSession } = await import("../src/session.js");
+    _setApiClientForTests({
+      base: "",
+      fetch: vi.fn(async () =>
+        respond({ error: "unauthorized", message: "x" }, 401),
+      ) as unknown as typeof fetch,
+    });
+    await refreshSession();
+    const last = configured[configured.length - 1];
+    expect(last.component).toBe("dashboard");
+    expect(last.contactEmail).toBeUndefined();
+  });
+
   it("mounts the FAB also when logged out, without an email", async () => {
     await bootDashboard(401);
     expect(fabMounts).toBeGreaterThan(0);
