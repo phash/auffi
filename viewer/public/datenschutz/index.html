@@ -435,9 +435,14 @@
             zur konkreten Person, IP oder Sitzung in Matomo ein;
             andererseits speichern wir in unserer SQLite-DB
             (Tabelle <code>code_events</code>) pro generiertem Code
-            einen reinen Millisekunden-Timestamp ohne Code-Wert, ohne
-            IP, ohne User-ID. Beide dienen ausschlie&szlig;lich der Messung
-            der aggregierten Nutzungsmenge. Aufbewahrung der DB-Eintr&auml;ge:
+            einen Millisekunden-Timestamp und, ab Dezember 2026, ob die
+            Verbindung zustande kam: ob ein Helfer beigetreten ist, ob
+            die Freigabe angenommen wurde, ob ein Bild ankam (direkt oder
+            über einen Relay-Server) bzw. aus welchem technischen Grund
+            nicht, und wie lange sie dauerte. Das alles ohne Code-Wert,
+            ohne IP, ohne User-ID. Beide dienen ausschlie&szlig;lich der
+            Messung der aggregierten Nutzungsmenge und der Zuverl&auml;ssigkeit
+            der Verbindungen. Aufbewahrung der DB-Eintr&auml;ge:
             <strong>365 Tage</strong>, danach automatische L&ouml;schung
             durch den Retention-Cron.
           </li>
@@ -682,7 +687,7 @@
           aktuelle Version ist auf <code>auffi.app/datenschutz/</code>
           abrufbar.
         </p>
-        <p>Stand: November 2026.</p>
+        <p>Stand: Dezember 2026.</p>
       </section>
     </main>
 
