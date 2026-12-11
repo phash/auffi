@@ -370,3 +370,62 @@ describe("SessionStore reconnect grace after the code TTL", () => {
     expect(store.getJoinableSession(code)).toBeNull();
   });
 });
+
+describe("SessionStore lifecycle observers", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("hands the new session to onCodeCreated", () => {
+    const onCodeCreated = vi.fn();
+    const store = new SessionStore({ ttlMs: 600_000, onCodeCreated });
+    const { session } = store.registerSharer({});
+    expect(onCodeCreated).toHaveBeenCalledWith(session);
+  });
+
+  it("reports removal by sharer exactly once", () => {
+    const store = new SessionStore({ ttlMs: 600_000 });
+    const removed = vi.fn();
+    store.setOnSessionRemoved(removed);
+    const sharer = {};
+    const { session } = store.registerSharer(sharer);
+    store.removeBySharer(sharer);
+    store.removeBySharer(sharer);
+    expect(removed).toHaveBeenCalledTimes(1);
+    expect(removed).toHaveBeenCalledWith(session);
+  });
+
+  it("reports removal by the expiry sweep", () => {
+    vi.useFakeTimers();
+    const store = new SessionStore({ ttlMs: 1_000 });
+    const removed = vi.fn();
+    store.setOnSessionRemoved(removed);
+    const { session } = store.registerSharer({});
+    vi.advanceTimersByTime(1_001);
+    store.sweepExpired();
+    expect(removed).toHaveBeenCalledTimes(1);
+    expect(removed).toHaveBeenCalledWith(session);
+  });
+
+  it("reports the lazy expiry drop on lookup", () => {
+    vi.useFakeTimers();
+    const store = new SessionStore({ ttlMs: 1_000 });
+    const removed = vi.fn();
+    store.setOnSessionRemoved(removed);
+    const { code, session } = store.registerSharer({});
+    vi.advanceTimersByTime(1_001);
+    expect(store.getJoinableSession(code)).toBeNull();
+    expect(removed).toHaveBeenCalledWith(session);
+  });
+
+  it("does not report a viewer detaching", () => {
+    const store = new SessionStore({ ttlMs: 600_000 });
+    const removed = vi.fn();
+    store.setOnSessionRemoved(removed);
+    const { code } = store.registerSharer({});
+    const viewer = {};
+    store.attachViewer(code, viewer);
+    store.detachViewer(viewer);
+    expect(removed).not.toHaveBeenCalled();
+  });
+});
