@@ -56,12 +56,12 @@ Erfolg: Im Admin-Dashboard sieht man pro Tag und für 7/30 Tage den Funnel *ausg
 | `connected_at` | INTEGER ms | Server, bei Eingang des Viewer-Reports `connected` | erstes Bild |
 | `connection_type` | TEXT `p2p`/`relay`/`unknown` | Viewer | aus dem ersten `connected`-Report |
 | `media_failure` | TEXT | Viewer | `timeout`, `ice-failed`, `ice-disconnected`, `cancelled`, `error` — nur wenn nie verbunden |
-| `end_reason` | TEXT | Server | erster Grund, warum der Versuch ohne Bild endete: `declined`, `viewer-left`, `sharer-left`, `expired` (s. u.) |
+| `end_reason` | TEXT | Server | letzter Grund, warum der Versuch ohne Bild endete: `declined`, `viewer-left`, `sharer-left`, `expired` (s. u.) |
 | `rejoins` | INTEGER default 0 | Server | Joins, während `reconnectUntil` gesetzt war (Wiederbeitritt in der Grace; Server kann „derselbe Helfer“ nicht von „neuer Helfer“ unterscheiden — als Wiederbeitritte beschriften, nicht als „Reconnects desselben Helfers“) |
 | `last_viewer_left_at` | INTEGER ms | Server | letztes Trennen eines **bestätigten** Viewers; Basis der Sitzungsdauer |
 | `ended_at` | INTEGER ms | Server | Sitzung hat den SessionStore verlassen (jeder Pfad) |
 
-`end_reason` wird nur gesetzt, solange weder `connected_at` noch `media_failure` gesetzt ist, und nur einmal:
+`end_reason` wird nur gesetzt, solange weder `connected_at` noch `media_failure` gesetzt ist; der jeweils letzte Grund gewinnt (sonst bliebe nach „Helfer 1 geht, Helfer 2 wird akzeptiert, Sharer bricht ab“ fälschlich `viewer-left` stehen):
 - `declined`: Sharer lehnt ab.
 - `viewer-left`: Viewer-Socket schließt, ohne dass ein Bild gemeldet wurde (vor oder nach dem Akzeptieren — der Tab-Schließen-Fall, den der Viewer selbst nicht melden kann).
 - `sharer-left`: Sharer-Socket schließt, während ein Viewer da ist und kein Bild gemeldet wurde (z. B. Wayland-Portal abgebrochen, App beendet).
