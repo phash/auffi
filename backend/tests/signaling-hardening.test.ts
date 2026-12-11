@@ -176,7 +176,7 @@ describe("ad-hoc reconnect after the code TTL", () => {
     viewer.send(JSON.stringify({ type: "join", role: "viewer", code }));
     expect(await recv(sharer)).toMatchObject({ type: "peer-joined" });
     sharer.send(JSON.stringify({ type: "confirm", accepted: true }));
-    expect(await recv(viewer)).toEqual({ type: "peer-confirmed" });
+    expect(await recv(viewer)).toEqual({ type: "peer-confirmed", mediaReport: true });
     await new Promise((r) => setTimeout(r, 300));
     return { sharer, viewer, code };
   }

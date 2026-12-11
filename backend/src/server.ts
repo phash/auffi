@@ -23,7 +23,7 @@ import { UnattendedRegistry } from "./unattended.js";
 import { UnattendedSessions } from "./unattended_sessions.js";
 import { purgeReportTotal, startPurgeScheduler } from "./purge.js";
 import { matomoTrackerFromEnv } from "./tracking/matomo.js";
-import { recordCodeCreated } from "./tracking/code_events.js";
+import { CodeOutcomeTracker } from "./tracking/code_outcome.js";
 import { openCountryDb } from "./geoip.js";
 import { redactEmail } from "./email/log_safe.js";
 
@@ -230,11 +230,12 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
     isReserved: (code) =>
       db.prepare<[string], { id: string }>("SELECT id FROM devices WHERE id = ?").get(code) !==
       undefined,
-    onCodeCreated: () => {
+    onCodeCreated: (session) => {
       // DB ist die verlaessliche Single-Source-of-Truth fuer die
-      // "wie oft wurde ein Code gemintet"-Statistik. Matomo bleibt als
-      // sekundaerer Sink dabei (Aggregat-Dashboard ohne SQL-Zugang).
-      recordCodeCreated(db, Date.now());
+      // "wie oft wurde ein Code gemintet"-Statistik (plus Verbindungs-
+      // ergebnis pro Code). Matomo bleibt als sekundaerer Sink dabei
+      // (Aggregat-Dashboard ohne SQL-Zugang).
+      outcomes.created(session);
       void matomo.trackCodeCreated();
     },
   });
@@ -253,6 +254,8 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
   if (ownsDb) {
     applyMigrations(db, defaultMigrationsDir());
   }
+  const outcomes = new CodeOutcomeTracker(db);
+  store.setOnSessionRemoved((session) => outcomes.ended(session));
 
   // Sec H-1: per-IP cap on WSS Bearer-auth attempts (argon2-DoS gate).
   const bearerCounts: Map<string, RateLimitEntry> = new Map();
@@ -294,6 +297,7 @@ export async function createServer(cfg: ServerConfig = {}): Promise<FastifyInsta
     countryLookup,
     undefined,
     { roleDeadlineMs: env.signalRoleDeadlineMs, maxSocketsPerIp: env.signalMaxSocketsPerIp },
+    outcomes,
   );
 
   const sweepHandle = setInterval(() => {

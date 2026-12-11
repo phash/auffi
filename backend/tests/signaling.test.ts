@@ -351,7 +351,7 @@ describe("signaling handshake", () => {
     // A fresh accept with the viewer attached works normally.
     const confirmed = recv(viewer2);
     sharer.send(JSON.stringify({ type: "confirm", accepted: true }));
-    expect(await confirmed).toEqual({ type: "peer-confirmed" });
+    expect(await confirmed).toEqual({ type: "peer-confirmed", mediaReport: true });
 
     sharer.close();
     viewer2.close();
@@ -1131,7 +1131,7 @@ describe("server-side WS keepalive reaps silent sockets", () => {
     expect(await toHelper.settle()).toEqual([]);
     const confirmed = recv(helper);
     sharer.send(JSON.stringify({ type: "confirm", accepted: true }));
-    expect(await confirmed).toEqual({ type: "peer-confirmed" });
+    expect(await confirmed).toEqual({ type: "peer-confirmed", mediaReport: true });
 
     sharer.close();
     helper.close();
