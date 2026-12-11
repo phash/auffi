@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { SignalingClient } from "../src/signaling-client.js";
-import type { PwAttempt, ViewerJoin } from "../src/protocol.js";
+import type { MediaReport, PwAttempt, ViewerJoin } from "../src/protocol.js";
 
 class MockWS {
   static OPEN = 1;
@@ -38,7 +38,7 @@ describe("SignalingClient", () => {
     const p = client.join("284-915-073");
     mock.fakeOpen();
     mock.fakeMessage({ type: "peer-confirmed" });
-    await expect(p).resolves.toEqual({ turnToken: undefined });
+    await expect(p).resolves.toEqual({ turnToken: undefined, mediaReport: false });
   });
 
   // gh #152: the unattended path's peer-confirmed carries the token the
@@ -49,7 +49,7 @@ describe("SignalingClient", () => {
     const p = client.join("284-915-073");
     mock.fakeOpen();
     mock.fakeMessage({ type: "peer-confirmed", turnToken: "tok-152" });
-    await expect(p).resolves.toEqual({ turnToken: "tok-152" });
+    await expect(p).resolves.toEqual({ turnToken: "tok-152", mediaReport: false });
   });
 
   it("rejects on invalid-code error", async () => {
@@ -277,5 +277,29 @@ describe("SignalingClient", () => {
     mock.fakeOpen();
     mock.fakeMessage({ type: "rejected-by-user" });
     await expect(p).rejects.toThrow(/rejected-by-user/);
+  });
+
+  it("resolves mediaReport when the ad-hoc backend offers it", async () => {
+    const mock = new MockWS();
+    const client = new SignalingClient("ws://x", { factory: () => mock as unknown as WebSocket });
+    const p = client.join("284-915-073");
+    mock.fakeOpen();
+    mock.fakeMessage({ type: "peer-confirmed", mediaReport: true });
+    await expect(p).resolves.toEqual({ turnToken: undefined, mediaReport: true });
+  });
+
+  it("sends a media-report frame", async () => {
+    const mock = new MockWS();
+    const client = new SignalingClient("ws://x", { factory: () => mock as unknown as WebSocket });
+    const p = client.join("284-915-073");
+    mock.fakeOpen();
+    mock.fakeMessage({ type: "peer-confirmed", mediaReport: true });
+    await p;
+    client.sendMediaReport({ type: "media-report", result: "connected", connectionType: "relay" });
+    expect(JSON.parse(mock.sent[1])).toEqual({
+      type: "media-report",
+      result: "connected",
+      connectionType: "relay",
+    } satisfies MediaReport);
   });
 });

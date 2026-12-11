@@ -58,8 +58,22 @@ export type PwAttempt = { type: "pw-attempt"; password: string };
 /**
  * `turnToken` only on the unattended path: sent with the device id to
  * `POST /turn-credentials` after the password verified (gh #152).
+ * `mediaReport` only on the ad-hoc path: the backend accepts `media-report`.
  */
-export type PeerConfirmed = { type: "peer-confirmed"; turnToken?: string };
+export type PeerConfirmed = { type: "peer-confirmed"; turnToken?: string; mediaReport?: true };
+
+/** Advisory ad-hoc media outcome, see docs/protocol.md § media-report. */
+export type MediaReport =
+  | {
+      type: "media-report";
+      result: "connected";
+      connectionType: "p2p" | "relay" | "unknown";
+    }
+  | {
+      type: "media-report";
+      result: "failed";
+      reason: "timeout" | "ice-failed" | "ice-disconnected" | "cancelled" | "error";
+    };
 export type PeerRejected = {
   type: "peer-rejected";
   reason: "declined" | "expired" | "sharer-gone";
