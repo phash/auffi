@@ -14,15 +14,18 @@
 import type { Db } from "../db.js";
 
 /**
- * Schreibt ein Code-Event mit `createdAt` (ms since epoch). Bei Fehler
- * (DB locked, Tabelle fehlt nach manuellem Pruefen, …) wird der Fehler
- * geschluckt — Code-Mint hat Vorrang.
+ * Schreibt ein Code-Event mit `createdAt` (ms since epoch) und liefert die
+ * Row-ID (fuer das Verbindungsergebnis, tracking/code_outcome.ts). Bei
+ * Fehler (DB locked, Tabelle fehlt nach manuellem Pruefen, …) wird der
+ * Fehler geschluckt und `null` geliefert — Code-Mint hat Vorrang.
  */
-export function recordCodeCreated(db: Db, createdAt: number): void {
+export function recordCodeCreated(db: Db, createdAt: number): number | null {
   try {
-    db.prepare("INSERT INTO code_events (created_at) VALUES (?)").run(createdAt);
+    const res = db.prepare("INSERT INTO code_events (created_at) VALUES (?)").run(createdAt);
+    return Number(res.lastInsertRowid);
   } catch {
     // bewusst leise — Counter-Schreiben darf den Mint nicht killen.
+    return null;
   }
 }
 

@@ -112,6 +112,28 @@ Viewer sends this with the code it has typed in.
 { "type": "join", "role": "viewer", "code": "284-915-073" }
 ```
 
+### `media-report` (viewer → server, ad-hoc only)
+Advisory telemetry for the per-code outcome row in `code_events` (no code value,
+no IP, no user id; see `backend/src/tracking/code_outcome.ts`). The viewer sends
+it at most once per connect attempt, and only when `peer-confirmed` carried
+`"mediaReport": true`:
+```json
+{ "type": "media-report", "result": "connected", "connectionType": "p2p" }
+{ "type": "media-report", "result": "failed", "reason": "timeout" }
+```
+- `connected` on the first decoded frame. `connectionType` is `p2p`, `relay`, or
+  `unknown` when the nominated ICE pair could not be resolved within 3 s.
+- `failed` before any frame, sent ahead of the teardown: `timeout` (media
+  backstop), `ice-failed`, `ice-disconnected` (the ICE grace ran out),
+  `cancelled` (Abbrechen), `error` (anything else that broke the connect).
+
+The server accepts it only from the current viewer of a **confirmed** ad-hoc
+session. Anything else (sent before confirm, from the sharer, from an
+unattended viewer, unknown values) is dropped **without an answer**: the viewer
+treats any `error` after `peer-confirmed` as fatal, and a telemetry frame must
+never end a working stream. Unattended sessions report through
+`connection-started` / `connection-ended` instead.
+
 ## Server-Sent Messages
 
 ### `code-assigned` (→ sharer)
@@ -135,7 +157,12 @@ After sharer accepted.
 ```json
 { "type": "peer-confirmed" }
 { "type": "peer-confirmed", "turnToken": "base64url-22-chars" }
+{ "type": "peer-confirmed", "mediaReport": true }
 ```
+`mediaReport` only on the ad-hoc path: this backend accepts `media-report`. A
+viewer must not send `media-report` without it (older or self-hosted backends
+answer an unknown frame with a fatal `error`).
+
 `turnToken` only on the unattended path (`pw-check-result: ok`): a random
 secret, new for every confirmed session, that the viewer sends with the device
 id to `POST /turn-credentials` (gh #152). Never logged; held in memory for the

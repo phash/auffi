@@ -27,6 +27,7 @@ import {
   formatDuration,
 } from "./session-summary.js";
 import { formatBytes } from "./format.js";
+import { createMediaReporter, type MediaReporter } from "./media-report.js";
 
 // Backstop timeouts so the connect flow never dead-ends in a spinner. The
 // visible Abbrechen button is the primary escape; these fire only if the user
@@ -352,6 +353,8 @@ export function bindUI(backendWsUrl: string): void {
 
   let signaling: SignalingClient | null = null;
   let peer: ViewerPeer | null = null;
+  // Ad-hoc media outcome for the backend statistics; one per connect attempt.
+  let reporter: MediaReporter | null = null;
   // gh #40: Initialize the module-level compact-bar singleton with a
   // closure that reads the current `peer`. The Controller doesn't
   // know about WebRTC — it just polls getBytes() once per second.
@@ -463,7 +466,12 @@ export function bindUI(backendWsUrl: string): void {
 
   // Detached, unit-testable handler for ICE-state events (see #74).
   const iceState = createIceStateHandler({
-    teardown: (reason, kind, canReconnect) => teardown(reason, kind, canReconnect),
+    // Only the grace running out lands here without an earlier report: an
+    // ICE `failed` was already reported as ice-failed by onIceState.
+    teardown: (reason, kind, canReconnect) => {
+      reporter?.failed("ice-disconnected");
+      teardown(reason, kind, canReconnect);
+    },
     // Mirror into the compact bar: while streaming, #status is hidden inside
     // the collapsed card and the compact line is the only status visible.
     setStatus: (text, kind) => {
@@ -627,6 +635,8 @@ export function bindUI(backendWsUrl: string): void {
     rejectAllOffers();
     hidePwPrompt();
     setInputTogglePressed(inputToggleBtn, false);
+    reporter?.flush();
+    reporter = null;
     peer?.close();
     signaling?.close();
     peer = null;
@@ -693,6 +703,7 @@ export function bindUI(backendWsUrl: string): void {
     } catch {
       /* ignore */
     }
+    reporter?.failed("cancelled");
     teardown(t("teardown.cancelled"), "info", true);
   });
 
@@ -825,6 +836,7 @@ export function bindUI(backendWsUrl: string): void {
       connectTimeout = setTimeout(() => {
         connectTimeout = null;
         reportLog.push(`connect timeout after ${ms / 1000}s (confirmed=${confirmed}, relay=${relayAvailable})`);
+        if (confirmed) reporter?.failed("timeout");
         teardown(connectTimeoutMessage({ confirmed, relayAvailable }), "err", true);
       }, ms);
     };
@@ -838,7 +850,9 @@ export function bindUI(backendWsUrl: string): void {
       // don't resurrect the connection.
       if (connectGen !== connectGeneration) return;
       relayAvailable = iceServers.length > 0;
-      signaling = new SignalingClient(backendWsUrl);
+      const attemptSignaling = new SignalingClient(backendWsUrl);
+      signaling = attemptSignaling;
+      reporter = createMediaReporter((r) => attemptSignaling.sendMediaReport(r));
       peer = new ViewerPeer({ iceServers });
 
       const videoEl = document.getElementById("remote-video") as HTMLVideoElement;
@@ -850,6 +864,7 @@ export function bindUI(backendWsUrl: string): void {
           clearConnectTimeout();
           hideConnectingControls();
           sessionTracker.markStreamStarted();
+          reporter?.firstFrame();
         });
         const hub = peer!.getDataHub();
         const hubGen = connectGen;
@@ -904,9 +919,11 @@ export function bindUI(backendWsUrl: string): void {
       });
       peer.onIceState((state) => {
         reportLog.push(`ice ${state}`);
+        if (state === "failed") reporter?.failed("ice-failed");
         iceState.handle(state);
       });
       peer.onConnectionType((type) => {
+        reporter?.connectionType(type);
         setConnectionType(type);
         sessionTracker.setConnectionType(type);
       });
@@ -917,6 +934,7 @@ export function bindUI(backendWsUrl: string): void {
             // The browser's DOMException text is English protocol jargon;
             // keep it in the console for diagnosis, not in the status line.
             console.error("setRemoteDescription failed", e);
+            reporter?.failed("error");
             teardown(t("join.generic"), "err", true);
           });
         } else if (payload.kind === "ice") {
@@ -989,10 +1007,11 @@ export function bindUI(backendWsUrl: string): void {
 
       signaling
         .join(code)
-        .then(async ({ turnToken }) => {
+        .then(async ({ turnToken, mediaReport }) => {
           // Checked by generation, not by peer/signaling being non-null: a
           // reconnect may already have put a newer session's objects there.
           if (connectGen !== connectGeneration || !peer) return;
+          if (mediaReport) reporter?.enable();
           // Sharer confirmed. Switch the backstop from the (generous)
           // confirmation window to the shorter media window: we now expect a
           // decoded frame promptly, or it's a relay/firewall problem.
@@ -1026,6 +1045,7 @@ export function bindUI(backendWsUrl: string): void {
           // rate-limit, protocol error) to friendly German copy so the
           // non-technical helper never sees a raw protocol token.
           reportLog.push(`join failed: ${msg}`);
+          reporter?.failed("error");
           const friendly = friendlyJoinError(msg);
           teardown(friendly.text, friendly.kind, true);
         });

@@ -1,4 +1,5 @@
 import type {
+  MediaReport,
   OutgoingMessage,
   PwAttempt,
   RelayMsg,
@@ -46,8 +47,11 @@ export class SignalingClient {
     private opts: { factory?: WSFactory } = {}
   ) {}
 
-  /** Resolves on peer-confirmed with the unattended turn token, if any. */
-  join(code: string): Promise<{ turnToken: string | undefined }> {
+  /**
+   * Resolves on peer-confirmed with the unattended turn token, if any, and
+   * whether the backend accepts `media-report` (ad-hoc only).
+   */
+  join(code: string): Promise<{ turnToken: string | undefined; mediaReport: boolean }> {
     const factory = this.opts.factory ?? ((u) => new WebSocket(u));
     const ws = factory(this.url);
     this.ws = ws;
@@ -77,7 +81,7 @@ export class SignalingClient {
         };
         if (msg.type === "peer-confirmed") {
           this.settled = true;
-          resolve({ turnToken: msg.turnToken });
+          resolve({ turnToken: msg.turnToken, mediaReport: msg.mediaReport === true });
         } else if (msg.type === "peer-rejected") {
           fail(`peer-rejected: ${msg.reason}`);
         } else if (msg.type === "error") {
@@ -109,6 +113,10 @@ export class SignalingClient {
         }
       };
     });
+  }
+
+  sendMediaReport(report: MediaReport): void {
+    this.ws?.send(JSON.stringify(report));
   }
 
   sendRelay(payload: RelayPayload): void {

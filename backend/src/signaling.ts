@@ -26,6 +26,12 @@ import {
 import { startConnectionLog, endConnectionLog, setConnectionLogBytes } from "./connection_log.js";
 import { redactIp } from "./lib/redact-ip.js";
 import {
+  NOOP_CODE_OUTCOMES,
+  isMediaConnectionType,
+  isMediaFailureReason,
+  type CodeOutcomeSink,
+} from "./tracking/code_outcome.js";
+import {
   checkIpRateLimit as checkRateLimit,
   rateLimitKey,
   stripIpv4Mapped,
@@ -226,6 +232,8 @@ export function registerSignaling(
    * rate limit and argon2, and one NAT may host many paired devices.
    */
   socketLimits: SocketLimits = DEFAULT_SOCKET_LIMITS,
+  /** Per-code ad-hoc outcome recording (tracking/code_outcome.ts). */
+  outcomes: CodeOutcomeSink = NOOP_CODE_OUTCOMES,
 ): Map<string, RateLimitEntry> {
   const openSocketsPerIp = new Map<string, number>();
 
@@ -276,6 +284,7 @@ export function registerSignaling(
   store.setOnExpiredDrop((session) => {
     const sharer = session.sharer as WebSocket;
     if (session.viewer) {
+      outcomes.expired(session);
       const viewer = session.viewer as WebSocket;
       send(viewer, { type: "peer-rejected", reason: "expired" });
       viewer.close();
@@ -715,7 +724,9 @@ export function registerSignaling(
           return;
         }
         role = "viewer";
+        const rejoin = session.reconnectUntil !== null;
         store.attachViewer(normalized, peer as Peer);
+        outcomes.joined(session, rejoin);
         send(session.sharer as WebSocket, { type: "peer-joined", viewerInfo: viewerInfo() });
         return;
       }
@@ -736,7 +747,8 @@ export function registerSignaling(
           const viewer = found.viewer as WebSocket | null;
           if (viewer && viewer.readyState === viewer.OPEN) {
             store.markConfirmed(found.code);
-            send(viewer, { type: "peer-confirmed" });
+            outcomes.confirmed(found);
+            send(viewer, { type: "peer-confirmed", mediaReport: true });
           }
         } else {
           // Ignore a `confirm:false` against a live confirmed session:
@@ -746,6 +758,7 @@ export function registerSignaling(
           // `confirmed`, so a decline aimed at a swapped-in (not yet
           // re-accepted) viewer passes it normally.
           if (found.confirmed) return;
+          outcomes.declined(found);
           if (found.viewer) {
             const viewerSocket = found.viewer as WebSocket;
             send(viewerSocket, { type: "peer-rejected", reason: "declined" });
@@ -805,6 +818,21 @@ export function registerSignaling(
           autoAccept,
           attemptId,
         });
+        return;
+      }
+
+      // Advisory and ad-hoc only: whatever does not fit is dropped WITHOUT an
+      // answer — the viewer treats an `error` after confirm as fatal, and a
+      // telemetry frame must never cost a working stream.
+      if (msg.type === "media-report") {
+        if (role !== "viewer") return;
+        const found = store.findByPeer(peer as Peer);
+        if (!found || found.viewer !== peer || !found.confirmed) return;
+        if (msg.result === "connected" && isMediaConnectionType(msg.connectionType)) {
+          outcomes.mediaConnected(found, msg.connectionType);
+        } else if (msg.result === "failed" && isMediaFailureReason(msg.reason)) {
+          outcomes.mediaFailed(found, msg.reason);
+        }
         return;
       }
 
@@ -882,6 +910,7 @@ export function registerSignaling(
       if (!found) return;
       if (found.sharer === peer) {
         if (found.viewer) {
+          outcomes.sharerLeft(found);
           const viewerSocket = found.viewer as WebSocket;
           send(viewerSocket, { type: "peer-rejected", reason: "sharer-gone" });
           viewerSocket.close();
@@ -890,6 +919,7 @@ export function registerSignaling(
       } else if (found.viewer === peer) {
         const wasConfirmed = found.confirmed;
         store.detachViewer(peer as Peer);
+        outcomes.viewerLeft(found, wasConfirmed);
         if (!wasConfirmed) {
           // The pre-confirm relay gate swallowed any courteous bye the
           // viewer sent before bailing (and a tab-close sends nothing

@@ -63,12 +63,13 @@ export type Session = {
 export type StoreConfig = {
   ttlMs: number;
   /**
-   * Called fire-and-forget after every successful code mint. Used for
-   * aggregate "are we being used" counters (see tracking/matomo.ts).
-   * MUST NOT throw — the store does not catch it because the contract
-   * is that this is a no-op observer. Default: undefined.
+   * Called fire-and-forget after every successful code mint, with the new
+   * session. Used for usage counters and the per-code outcome row (see
+   * tracking/matomo.ts, tracking/code_outcome.ts). MUST NOT throw — the
+   * store does not catch it because the contract is that this is a no-op
+   * observer. Default: undefined.
    */
-  onCodeCreated?: () => void;
+  onCodeCreated?: (session: Session) => void;
   /**
    * Ids a fresh code must not take: paired unattended device ids share
    * the NNN-NNN-NNN namespace, and a join resolves the ad-hoc store
@@ -88,6 +89,7 @@ export class SessionStore {
   private sessions = new Map<string, Session>();
   private byPeer = new Map<Peer, string>();
   private onExpiredDrop: ((session: Session) => void) | null = null;
+  private onSessionRemoved: ((session: Session) => void) | null = null;
   constructor(private cfg: StoreConfig) {}
 
   /**
@@ -100,6 +102,15 @@ export class SessionStore {
    */
   setOnExpiredDrop(listener: (session: Session) => void): void {
     this.onExpiredDrop = listener;
+  }
+
+  /**
+   * Register the observer notified whenever a session leaves the store, on
+   * every path (sharer gone, lazy expiry, sweep). Same single-slot contract
+   * as `setOnExpiredDrop`; the listener MUST NOT throw.
+   */
+  setOnSessionRemoved(listener: (session: Session) => void): void {
+    this.onSessionRemoved = listener;
   }
 
   registerSharer(sharer: Peer): { code: string; session: Session } {
@@ -129,7 +140,7 @@ export class SessionStore {
     };
     this.sessions.set(code, session);
     this.byPeer.set(sharer, code);
-    this.cfg.onCodeCreated?.();
+    this.cfg.onCodeCreated?.(session);
     return { code, session };
   }
 
@@ -259,5 +270,6 @@ export class SessionStore {
     this.sessions.delete(session.code);
     this.byPeer.delete(session.sharer);
     if (session.viewer) this.byPeer.delete(session.viewer);
+    this.onSessionRemoved?.(session);
   }
 }

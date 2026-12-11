@@ -21,6 +21,8 @@ export class MockWS {
   onmessage: ((ev: { data: string }) => void) | null = null;
   onclose: ((ev: unknown) => void) | null = null;
   sent: string[] = [];
+  /** How many frames had been sent when close() ran; null while open. */
+  sentAtClose: number | null = null;
 
   constructor(public url: string) {
     MockWS.instances.push(this);
@@ -31,6 +33,7 @@ export class MockWS {
   }
 
   close(): void {
+    this.sentAtClose ??= this.sent.length;
     this.readyState = 3;
     this.onclose?.({});
   }
@@ -46,6 +49,14 @@ export class MockWS {
 
   sentOfType(type: string): Array<Record<string, unknown>> {
     return this.sent
+      .map((s) => JSON.parse(s) as Record<string, unknown>)
+      .filter((m) => m.type === type);
+  }
+
+  /** Frames of `type` that went out before the socket was closed. */
+  sentBeforeCloseOfType(type: string): Array<Record<string, unknown>> {
+    return this.sent
+      .slice(0, this.sentAtClose ?? this.sent.length)
       .map((s) => JSON.parse(s) as Record<string, unknown>)
       .filter((m) => m.type === type);
   }
@@ -91,6 +102,8 @@ export class MockDataChannel {
 
 export class MockPC {
   static instances: MockPC[] = [];
+  /** What getStats() resolves with; reset per session. */
+  static stats: Map<string, unknown> = new Map();
   ontrack: ((ev: { streams: MediaStream[]; track: MediaStreamTrack }) => void) | null = null;
   onicecandidate: ((ev: { candidate: RTCIceCandidate | null }) => void) | null = null;
   oniceconnectionstatechange: (() => void) | null = null;
@@ -119,7 +132,7 @@ export class MockPC {
   async addIceCandidate(): Promise<void> {}
 
   async getStats(): Promise<RTCStatsReport> {
-    return new Map() as unknown as RTCStatsReport;
+    return MockPC.stats as unknown as RTCStatsReport;
   }
 
   close(): void {
@@ -144,8 +157,11 @@ export async function flush(): Promise<void> {
 
 export interface UiSession {
   ws: MockWS;
-  /** Deliver peer-confirmed and wait for ViewerPeer.start() to create the PC. */
-  confirm(turnToken?: string): Promise<MockPC>;
+  /**
+   * Deliver peer-confirmed and wait for ViewerPeer.start() to create the PC.
+   * `mediaReport` mirrors the ad-hoc backend's offer to take media-report.
+   */
+  confirm(turnToken?: string, opts?: { mediaReport?: boolean }): Promise<MockPC>;
   /** Fire the remote track (what setVideoStream / the toolbar keys off). */
   track(pc: MockPC): void;
   /** Open both data channels so DataChannelHub.ready() resolves. */
@@ -156,6 +172,7 @@ export async function startUiSession(code = "123-456-789"): Promise<UiSession> {
   buildUiTestDOM();
   MockWS.instances = [];
   MockPC.instances = [];
+  MockPC.stats = new Map();
   vi.stubGlobal("WebSocket", MockWS);
   vi.stubGlobal("RTCPeerConnection", MockPC);
   vi.stubGlobal(
@@ -178,8 +195,12 @@ export async function startUiSession(code = "123-456-789"): Promise<UiSession> {
 
   return {
     ws,
-    async confirm(turnToken) {
-      ws.fakeMessage(turnToken === undefined ? { type: "peer-confirmed" } : { type: "peer-confirmed", turnToken });
+    async confirm(turnToken, opts = {}) {
+      ws.fakeMessage({
+        type: "peer-confirmed",
+        ...(turnToken === undefined ? {} : { turnToken }),
+        ...(opts.mediaReport ? { mediaReport: true } : {}),
+      });
       await flush();
       const pc = MockPC.instances.at(-1);
       if (!pc) throw new Error("ViewerPeer.start() did not create an RTCPeerConnection");

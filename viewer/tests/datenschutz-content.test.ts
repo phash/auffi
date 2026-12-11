@@ -69,6 +69,17 @@ describe("Datenschutzerklärung matches the live processing", () => {
     expect(html).not.toContain("Stand: Mai 2026");
     expect(html).not.toContain("Stand: September 2026");
     expect(html).not.toContain("Stand: Oktober 2026");
-    expect(html).toMatch(/Stand: November 2026/);
+    expect(html).not.toContain("Stand: November 2026");
+    expect(html).toMatch(/Stand: Dezember 2026/);
+  });
+
+  it("§9 discloses the anonymous connection outcome stored per code", () => {
+    const s9 = sectionText("9. Reichweitenmessung").replace(/­/g, "");
+    expect(s9).toContain("code_events");
+    expect(s9).toMatch(/ob die Verbindung zustande kam/);
+    expect(s9).toMatch(/direkt oder über einen Relay-Server/);
+    expect(s9).toMatch(/wie lange sie dauerte/);
+    expect(s9).toMatch(/ohne Code-Wert, ohne IP, ohne User-ID/);
+    expect(s9).toContain("365 Tage");
   });
 });

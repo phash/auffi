@@ -68,6 +68,25 @@ export type ConnectionStarted = {
 };
 export type ConnectionEnded = { type: "connection-ended"; bytesRelayed: number };
 
+/**
+ * Ad-hoc viewer -> server, advisory: the media outcome of a confirmed
+ * session (first decoded frame, or why it never came). Only sent when
+ * `peer-confirmed` carried `mediaReport: true`; anything that does not fit
+ * is dropped without an answer, because the viewer treats an `error` after
+ * confirm as fatal.
+ */
+export type MediaReport =
+  | {
+      type: "media-report";
+      result: "connected";
+      connectionType: "p2p" | "relay" | "unknown";
+    }
+  | {
+      type: "media-report";
+      result: "failed";
+      reason: "timeout" | "ice-failed" | "ice-disconnected" | "cancelled" | "error";
+    };
+
 export type IncomingMessage =
   | SharerRegister
   | SharerConfirm
@@ -77,7 +96,8 @@ export type IncomingMessage =
   | PwCheckResult
   | TurnCredentialsRequest
   | ConnectionStarted
-  | ConnectionEnded;
+  | ConnectionEnded
+  | MediaReport;
 
 export type CodeAssigned = {
   type: "code-assigned";
@@ -91,9 +111,10 @@ export type PeerJoined = {
 };
 /**
  * `turnToken` only on the unattended path: the viewer presents it to
- * `POST /turn-credentials` with the device id (gh #152).
+ * `POST /turn-credentials` with the device id (gh #152). `mediaReport` only
+ * on the ad-hoc path: this backend accepts `media-report`.
  */
-export type PeerConfirmed = { type: "peer-confirmed"; turnToken?: string };
+export type PeerConfirmed = { type: "peer-confirmed"; turnToken?: string; mediaReport?: true };
 export type PeerRejected = {
   type: "peer-rejected";
   reason: "declined" | "expired" | "sharer-gone";

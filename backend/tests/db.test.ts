@@ -234,7 +234,8 @@ describe("applyMigrations against the real bundled migrations directory", () => 
          VALUES (NULL, 'user.suspend', 'account', '1', 1)`,
       ).run();
 
-      expect(applyMigrations(db, defaultMigrationsDir()).applied).toEqual(["0016_empty_feedback.sql"]);
+      // 0016 is the next migration to run here; later ones may follow it.
+      expect(applyMigrations(db, defaultMigrationsDir()).applied[0]).toBe("0016_empty_feedback.sql");
 
       // The previous image still deletes accounts through this table; dropping it waits for a later release.
       expect(

@@ -1014,3 +1014,45 @@ a.muted:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Ad-hoc outcome per day: one bar stacked by stage (admin-stats). */
+.outcome-bar {
+  display: flex;
+  height: 10px;
+  min-width: 2px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.outcome-seg {
+  height: 100%;
+}
+.outcome-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.outcome-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.outcome-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-sm);
+}
+.outcome-connected {
+  background: var(--mint);
+}
+.outcome-failed {
+  background: var(--error);
+}
+.outcome-unknown {
+  background: var(--warn);
+}
+.outcome-other {
+  background: var(--line);
+}
