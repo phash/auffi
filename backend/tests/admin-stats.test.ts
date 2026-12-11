@@ -253,7 +253,11 @@ describe("GET /api/admin/stats/codes", () => {
       headers: { cookie: `__Host-auffi_session=${c}` },
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ total: 0, last24h: 0, last7d: 0, last30d: 0, perDay: [] });
+    const body = res.json();
+    expect(body).toMatchObject({ total: 0, last24h: 0, last7d: 0, last30d: 0, perDay: [] });
+    expect(body.outcomes.last7d.attempts).toBe(0);
+    expect(body.outcomes.perDay).toEqual([]);
+    expect(typeof body.outcomes.since).toBe("number");
   });
 
   it("reflects seeded code_events per window, uncached", async () => {

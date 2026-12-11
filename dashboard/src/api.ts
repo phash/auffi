@@ -358,12 +358,57 @@ export interface AdminStats {
   };
 }
 
+export type AdminFailedReason =
+  | "timeout"
+  | "ice-failed"
+  | "ice-disconnected"
+  | "cancelled"
+  | "error"
+  | "viewer-left"
+  | "sharer-left";
+export type AdminAbandonedReason = "viewer-left" | "sharer-left" | "expired" | "unknown";
+
+/** Mirrors backend/src/tracking/code_outcome_stats.ts `CodeOutcomeWindow`. */
+export interface AdminCodeOutcomeWindow {
+  attempts: number;
+  joined: number;
+  confirmed: number;
+  connected: number;
+  p2p: number;
+  relay: number;
+  unknownType: number;
+  failed: number;
+  failedBy: Partial<Record<AdminFailedReason, number>>;
+  confirmedUnknown: number;
+  declined: number;
+  abandonedBy: Partial<Record<AdminAbandonedReason, number>>;
+  unused: number;
+  rejoins: number;
+  medianTimeToMediaMs: number | null;
+  medianDurationS: number | null;
+}
+
+/** Mirrors backend/src/tracking/code_outcome_stats.ts `CodeOutcomes`. */
+export interface AdminCodeOutcomes {
+  since: number | null;
+  last7d: AdminCodeOutcomeWindow;
+  last30d: AdminCodeOutcomeWindow;
+  perDay: Array<{
+    day: string;
+    connected: number;
+    failed: number;
+    confirmedUnknown: number;
+    other: number;
+  }>;
+}
+
 export interface AdminCodeStats {
   total: number;
   last24h: number;
   last7d: number;
   last30d: number;
   perDay: Array<{ day: string; count: number }>;
+  outcomes: AdminCodeOutcomes;
 }
 
 export function fetchAdminStats(): Promise<ApiResult<AdminStats>> {
