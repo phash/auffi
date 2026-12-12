@@ -12,9 +12,20 @@ use std::time::Duration;
 use serde_json::Value;
 
 const REPORT_TIMEOUT: Duration = Duration::from_secs(20);
+// reqwest's timeout spans upload + backend work + response, and send carries
+// the screenshot and waits on the backend's own 15 s upstream call.
+const SEND_TIMEOUT: Duration = Duration::from_secs(60);
 const TAIL_BYTES: u64 = 256 * 1024;
 const TAIL_MAX_LINES: usize = 200;
 const LINE_MAX_CHARS: usize = 2000;
+
+fn timeout_for(endpoint: &str) -> Duration {
+    if endpoint == "send" {
+        SEND_TIMEOUT
+    } else {
+        REPORT_TIMEOUT
+    }
+}
 
 /// Splits the raw end of the debug log into at most [`TAIL_MAX_LINES`]
 /// newest non-empty lines of at most [`LINE_MAX_CHARS`] characters each.
@@ -83,7 +94,7 @@ async fn forward(http: &reqwest::Client, url: &str, body: &Value) -> Result<(u16
 }
 
 async fn post_report(endpoint: &str, body: Value) -> Result<(u16, Value), String> {
-    let http = crate::tls_roots::http_client(REPORT_TIMEOUT)?;
+    let http = crate::tls_roots::http_client(timeout_for(endpoint))?;
     let url = format!(
         "{}/api/report/{endpoint}",
         crate::unattended_cmd::backend_http_base()?
@@ -220,6 +231,14 @@ mod tests {
         let link = dir.path().join("auffi-debug.log");
         std::os::unix::fs::symlink(&secret, &link).unwrap();
         assert!(read_log_tail(&link).is_empty());
+    }
+
+    #[test]
+    fn send_deadline_covers_a_slow_upload_and_the_backend_upstream() {
+        // Backend gives the MRD upstream 15 s (REPORT_TIMEOUT_MS); a 5 MiB
+        // screenshot is ~6.7 MiB of base64, ~25 s on a 2 Mbit/s uplink.
+        assert!(timeout_for("send") >= Duration::from_secs(15 + 30));
+        assert_eq!(timeout_for("preview"), Duration::from_secs(20));
     }
 
     #[tokio::test]
