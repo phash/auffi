@@ -17,7 +17,7 @@
   const TITLE_MAX = 200;
   const TEXT_MAX = 4000;
   const SHOT_MAX = 5 * 1024 * 1024;
-  // The sharer has its own 20 s timeout in Rust; this bounds the browser fetch.
+  // The sharer has its own timeouts in Rust (report_cmd.rs); this bounds the browser fetch.
   const FETCH_TIMEOUT_MS = 30000;
   const DETAIL_MAX = 500;
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -222,6 +222,8 @@
 
   // AbortController + timer instead of AbortSignal.timeout: Safari < 16 and
   // Chrome < 103 lack the latter, and calling it there broke every report.
+  // The body is read before the timer is cleared, so a stall after the
+  // headers is bounded too (the dialog cannot be closed while sending).
   function postJson(path, body) {
     const controller = new AbortController();
     const timer = window.setTimeout(function () {
@@ -234,6 +236,21 @@
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
         signal: controller.signal,
+      })
+      .then(function (res) {
+        return res
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (data) {
+            return {
+              status: res.status,
+              json: function () {
+                return Promise.resolve(data);
+              },
+            };
+          });
       })
       .finally(function () {
         window.clearTimeout(timer);

@@ -304,6 +304,29 @@ describe("report dialog", () => {
     }
   });
 
+  it("aborts a send whose headers arrived but whose body stalls", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const env = setup({ replies: [{ status: 200, body: PREVIEW }] });
+      openFromFooter(env);
+      await fillAndPreview(env);
+      (env.window as unknown as { fetch: unknown }).fetch = async (_url: string, init: { signal: AbortSignal }) => ({
+        status: 201,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener("abort", () => reject(new Error("aborted")));
+          }),
+      });
+      q(env, "[data-report-action=send]").click();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(env.document.querySelector("[data-report-view=preview]")).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(30_000);
+      await vi.waitFor(() => expect(env.document.querySelector("[data-report-view=preview]")).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // A throw inside the dialog's promise chain surfaces as an unhandled rejection
   // (as it would in the browser console); collect it instead of failing the run.
   async function withUnhandled(run: (errors: unknown[]) => Promise<void>): Promise<void> {
