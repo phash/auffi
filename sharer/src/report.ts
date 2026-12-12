@@ -78,12 +78,24 @@ function openBoardLinkExternally(e: MouseEvent): void {
   openUrl(BOARD_URL).catch(() => {});
 }
 
-export function installReport(): void {
+function configureReport(): void {
   window.AuffiReport?.configure({
     component: "sharer",
     transport: tauriTransport,
     getContext: reportContext,
   });
+}
+
+// The production build hoists the module bundle above the deferred
+// report-dialog.js, so AuffiReport is usually not there yet; without the
+// Tauri transport the dialog would fetch /api/report on the webview's own
+// origin. Every deferred script has run by DOMContentLoaded.
+export function installReport(): void {
+  if (window.AuffiReport || document.readyState === "complete") {
+    configureReport();
+  } else {
+    document.addEventListener("DOMContentLoaded", configureReport, { once: true });
+  }
   document.addEventListener("click", openBoardLinkExternally, true);
 }
 

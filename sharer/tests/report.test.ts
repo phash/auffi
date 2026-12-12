@@ -69,6 +69,25 @@ describe("sharer report wiring", () => {
     expect(configured[0]!.transport).toBeDefined();
   });
 
+  // The production build hoists the module bundle above the deferred
+  // report-dialog.js, so installReport() runs before AuffiReport exists.
+  it("configures the Tauri transport once the deferred dialog script has run", async () => {
+    const dialog = window.AuffiReport;
+    delete (window as { AuffiReport?: unknown }).AuffiReport;
+    Object.defineProperty(document, "readyState", { value: "interactive", configurable: true });
+    try {
+      const { installReport } = await loadReport();
+      installReport();
+      window.AuffiReport = dialog;
+      document.dispatchEvent(new Event("DOMContentLoaded"));
+      expect(configured).toHaveLength(1);
+      expect(configured[0]!.component).toBe("sharer");
+      expect(configured[0]!.transport).toBeDefined();
+    } finally {
+      delete (document as { readyState?: unknown }).readyState;
+    }
+  });
+
   it("install id persists across calls", async () => {
     const first = await (await loadReport()).reportInstallId();
     expect(first).toMatch(UUID_RE);
