@@ -49,7 +49,7 @@ reqwest = { version = "=0.13.5", default-features = false, features = ["rustls",
 # the graph. We install ring explicitly at process startup in lib.rs.
 # The version is pinned to the same release the rest of the graph
 # resolves to (see Cargo.lock).
-rustls = { version = "=0.23.46", default-features = false, features = ["ring"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["ring"] }
 uuid = { version = "=1.29.3", features = ["v4"] }
 tauri-plugin-store = "=2.5.1"
 # Opens the diagnostic log (Rust side) and the About/update links (webview).
@@ -122,7 +122,7 @@ gstreamer-app = "=0.24.5"
 gstreamer-video = "=0.24.5"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-xcap = { version = "=0.9.10", features = ["wgc"] }
+xcap = { version = "=0.9.11", features = ["wgc"] }
 # COM apartment init for the WGC capture thread (fixes E_NOINTERFACE from
 # video_recorder) + GDI BitBlt for the RDP/GPU-less fallback capture path.
 windows = { version = "=0.62.2", features = [
