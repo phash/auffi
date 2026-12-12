@@ -271,6 +271,39 @@ describe("report dialog", () => {
     }
   });
 
+  // Safari < 16 and Chrome < 103 have AbortController but no AbortSignal.timeout;
+  // calling it there threw before the fetch, so reporting failed outright.
+  it("still previews and times out a hung send without AbortSignal.timeout", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const env = setup({
+        replies: [{ status: 200, body: PREVIEW }],
+        before: (w) => {
+          delete (w.AbortSignal as unknown as { timeout?: unknown }).timeout;
+        },
+      });
+      expect((env.window.AbortSignal as unknown as { timeout?: unknown }).timeout).toBeUndefined();
+      openFromFooter(env);
+      await fillAndPreview(env);
+      const signals: AbortSignal[] = [];
+      (env.window as unknown as { fetch: unknown }).fetch = (_url: string, init: { signal: AbortSignal }) => {
+        signals.push(init.signal);
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () => reject(init.signal.reason));
+        });
+      };
+      q(env, "[data-report-action=send]").click();
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(signals).toHaveLength(1);
+      expect(env.document.querySelector("[data-report-view=failure]")).toBeNull();
+      await vi.advanceTimersByTimeAsync(1_500);
+      await vi.waitFor(() => expect(env.document.querySelector("[data-report-view=failure]")).not.toBeNull());
+      expect(q(env, ".auffi-report-dialog").textContent).toContain("Keine Verbindung zum Server.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // A throw inside the dialog's promise chain surfaces as an unhandled rejection
   // (as it would in the browser console); collect it instead of failing the run.
   async function withUnhandled(run: (errors: unknown[]) => Promise<void>): Promise<void> {

@@ -220,14 +220,24 @@
     return memoryInstallId;
   }
 
+  // AbortController + timer instead of AbortSignal.timeout: Safari < 16 and
+  // Chrome < 103 lack the latter, and calling it there broke every report.
   function postJson(path, body) {
-    return window.fetch(path, {
-      method: "POST",
-      credentials: "omit",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
+    const controller = new AbortController();
+    const timer = window.setTimeout(function () {
+      controller.abort();
+    }, FETCH_TIMEOUT_MS);
+    return window
+      .fetch(path, {
+        method: "POST",
+        credentials: "omit",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      })
+      .finally(function () {
+        window.clearTimeout(timer);
+      });
   }
 
   const defaultTransport = {
