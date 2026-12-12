@@ -7,15 +7,33 @@ Projekt nutzt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.8.1] — 2026-12-12
+
+„Problem melden“ im Sharer und aktualisierte Bibliotheken. An Verbindung,
+Protokoll und Sicherheit ändert sich nichts.
+
 ### Geändert
 
-- **Problem melden:** Website, Viewer und Dashboard melden Fehler und Feedback
-  ohne Konto über das Backend an das MRD-Meldesystem (`mrd-report-1`), mit
-  Vorschau, bereinigtem Kontext und „als Datei speichern“, wenn das Senden
+- **Problem melden:** Website, Viewer, Dashboard und Sharer melden Fehler und
+  Feedback ohne Konto über das Backend an das MRD-Meldesystem (`mrd-report-1`),
+  mit Vorschau, bereinigtem Kontext und „als Datei speichern“, wenn das Senden
   scheitert. Der alte Feedback-Eingang im Dashboard entfällt.
 - **Sharer ≤ 0.8.0:** Der alte Feedback-Knopf in der App (Unbeaufsichtigter
-  Zugriff) bekommt vom Backend jetzt 404, weil `/api/feedback` entfällt. Der
-  nächste Sharer-Release bringt den neuen „Problem melden“-Dialog mit.
+  Zugriff) bekommt vom Backend 404, weil `/api/feedback` entfällt. 0.8.1 bringt
+  den neuen Dialog.
+- **Bibliotheken:** Tauri 2.13, webrtc-rs 0.21.3, Fastify 5.12.9, Vite 8.4 und
+  weitere Patch-Updates; `cookie` (Cargo) und `cross-spawn` (npm) auf die
+  gepatchten Versionen der offenen Dependabot-Hinweise.
+
+### Behoben
+
+- **Problem melden** schlug in Safari < 16 und Chrome < 103 immer fehl
+  (`AbortSignal.timeout` fehlt dort); ein nach den Headern hängender Body hält
+  den Dialog nicht mehr unbegrenzt im Zustand „Wird gesendet …“.
+- **Dashboard:** Der „Problem melden“-Knopf erschien im gebauten Dashboard nie,
+  weil das Modul-Bundle vor dem Dialog-Skript lief.
+- **Sharer:** Senden mit Screenshot hat jetzt 60 s statt 20 s; auf langsamen
+  Uplinks brach es vorher ab, obwohl die Meldung ankommen konnte.
 
 ## [0.8.0] — 2026-11-20
 
