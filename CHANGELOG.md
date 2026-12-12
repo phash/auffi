@@ -7,7 +7,11 @@ Projekt nutzt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
-## [0.8.1] — 2026-12-12
+## [0.8.2] — 2026-12-12
+
+0.8.1 erschien am selben Tag nur als Vorabversion und wurde zurückgezogen:
+ihr „Problem melden“-Dialog im Sharer konnte nicht senden. 0.8.2 enthält
+alles aus 0.8.1 plus diese Korrektur.
 
 „Problem melden“ im Sharer und aktualisierte Bibliotheken. An Verbindung,
 Protokoll und Sicherheit ändert sich nichts.
@@ -19,7 +23,7 @@ Protokoll und Sicherheit ändert sich nichts.
   mit Vorschau, bereinigtem Kontext und „als Datei speichern“, wenn das Senden
   scheitert. Der alte Feedback-Eingang im Dashboard entfällt.
 - **Sharer ≤ 0.8.0:** Der alte Feedback-Knopf in der App (Unbeaufsichtigter
-  Zugriff) bekommt vom Backend 404, weil `/api/feedback` entfällt. 0.8.1 bringt
+  Zugriff) bekommt vom Backend 404, weil `/api/feedback` entfällt. 0.8.2 bringt
   den neuen Dialog.
 - **Bibliotheken:** Tauri 2.13, webrtc-rs 0.21.3, Fastify 5.12.9, Vite 8.4 und
   weitere Patch-Updates; `cookie` (Cargo) und `cross-spawn` (npm) auf die
@@ -32,6 +36,9 @@ Protokoll und Sicherheit ändert sich nichts.
   den Dialog nicht mehr unbegrenzt im Zustand „Wird gesendet …“.
 - **Dashboard:** Der „Problem melden“-Knopf erschien im gebauten Dashboard nie,
   weil das Modul-Bundle vor dem Dialog-Skript lief.
+- **Sharer:** Der „Problem melden“-Dialog bekam im gebauten Sharer den
+  Tauri-Transport nicht (Ladereihenfolge) und fragte die eigene Webview-Adresse
+  an; jede Vorschau schlug fehl.
 - **Sharer:** Senden mit Screenshot hat jetzt 60 s statt 20 s; auf langsamen
   Uplinks brach es vorher ab, obwohl die Meldung ankommen konnte.
 
