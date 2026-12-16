@@ -25,10 +25,10 @@
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "@types/jsdom": "30.0.0",
-    "@types/node": "22.20.5",
+    "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",
-    "jsdom": "31.2.0",
-    "tsx": "4.23.15",
+    "jsdom": "31.3.0",
+    "tsx": "4.23.16",
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"
