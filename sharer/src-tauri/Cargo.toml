@@ -45,11 +45,12 @@ dirs = "=6.0.0"
 bytes = "=1.12.2"
 reqwest = { version = "=0.13.5", default-features = false, features = ["rustls", "json"] }
 # rustls 0.23+ refuses to auto-pick a CryptoProvider when both 'ring'
-# (via webrtc-rs) and 'aws-lc-rs' (via rustls-platform-verifier) are in
-# the graph. We install ring explicitly at process startup in lib.rs.
+# (via webrtc-rs) and 'aws-lc-rs' (via reqwest) are in the graph. We name
+# aws-lc-rs explicitly (lib.rs, tls_roots.rs): rustls deprecated its ring
+# provider in 0.23.48 because ring has no post-quantum key exchange.
 # The version is pinned to the same release the rest of the graph
 # resolves to (see Cargo.lock).
-rustls = { version = "=0.23.49", default-features = false, features = ["ring"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["aws_lc_rs"] }
 uuid = { version = "=1.29.3", features = ["v4"] }
 tauri-plugin-store = "=2.5.1"
 # Opens the diagnostic log (Rust side) and the About/update links (webview).

@@ -1942,12 +1942,12 @@ fn is_autostart_enabled(app: tauri::AppHandle) -> Result<bool, String> {
 pub fn run() {
     // rustls 0.23+ refuses to pick a default CryptoProvider when both
     // 'ring' and 'aws-lc-rs' are present in the dep graph (we have both,
-    // pulled in transitively by webrtc-rs and rustls-platform-verifier).
-    // Install ring explicitly before any TLS use (signaling WSS,
+    // pulled in transitively by webrtc-rs and reqwest).
+    // Install aws-lc-rs explicitly before any TLS use (signaling WSS,
     // /turn-credentials reqwest) so the first connection doesn't panic.
     // Failure here means a process-default was already installed —
     // harmless, swallow it.
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 
     // `--debug` turns on diagnostic logging for the whole session (transient —
     // not persisted). The settings toggle persists separately and is synced by

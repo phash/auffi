@@ -87,11 +87,13 @@ fn client_config() -> Arc<ClientConfig> {
         // one, and the default is installed by run() — which unit tests and
         // any future non-Tauri entry point never call.
         Arc::new(
-            ClientConfig::builder_with_provider(rustls::crypto::ring::default_provider().into())
-                .with_safe_default_protocol_versions()
-                .expect("ring provider supports the default protocol versions")
-                .with_root_certificates(store)
-                .with_no_client_auth(),
+            ClientConfig::builder_with_provider(
+                rustls::crypto::aws_lc_rs::default_provider().into(),
+            )
+            .with_safe_default_protocol_versions()
+            .expect("aws-lc-rs provider supports the default protocol versions")
+            .with_root_certificates(store)
+            .with_no_client_auth(),
         )
     });
     Arc::clone(config)
@@ -137,6 +139,25 @@ mod tests {
             merged.len(),
             baseline,
             "unparsable anchor should be skipped, leaving the rest intact"
+        );
+    }
+
+    #[test]
+    fn the_tls_config_offers_post_quantum_key_exchange() {
+        // rustls deprecated its ring provider because ring has no
+        // post-quantum algorithms. The aws-lc-rs provider prefers the hybrid
+        // X25519MLKEM768 group; losing it means a silent fallback to ring.
+        let config = client_config();
+        let groups: Vec<_> = config
+            .crypto_provider()
+            .kx_groups
+            .iter()
+            .map(|g| g.name())
+            .collect();
+        assert_eq!(
+            groups.first(),
+            Some(&rustls::NamedGroup::X25519MLKEM768),
+            "hybrid PQ group should be offered first, got {groups:?}"
         );
     }
 
