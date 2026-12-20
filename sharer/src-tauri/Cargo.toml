@@ -10,7 +10,7 @@ repository = "https://github.com/phash/auffi"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "=2.8.0", features = [] }
+tauri-build = { version = "=2.8.1", features = [] }
 cc = "=1.14.0"
 
 [dependencies]
@@ -49,7 +49,7 @@ reqwest = { version = "=0.13.5", default-features = false, features = ["rustls",
 # the graph. We install ring explicitly at process startup in lib.rs.
 # The version is pinned to the same release the rest of the graph
 # resolves to (see Cargo.lock).
-rustls = { version = "=0.23.46", default-features = false, features = ["ring"] }
+rustls = { version = "=0.23.49", default-features = false, features = ["ring"] }
 uuid = { version = "=1.29.3", features = ["v4"] }
 tauri-plugin-store = "=2.5.1"
 # Opens the diagnostic log (Rust side) and the About/update links (webview).
