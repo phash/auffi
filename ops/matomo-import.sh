@@ -10,7 +10,8 @@
 # - Imports the window (last run, this run]; a failed import leaves last-ts
 #   untouched, so the next run retries the same window.
 # - import_logs.py is copied fresh from the Matomo container each run; it
-#   skips known bots on its own.
+#   skips known bots on its own; deploy.sh health checks (UA
+#   auffi-deploy-check) and curl/wget are excluded here.
 # - Token: matomo-import.auth.ini (0600) beside the state, never in the repo.
 set -euo pipefail
 
@@ -36,6 +37,9 @@ if [[ -s batch.log ]]; then
     --auth-config=matomo-import.auth.ini \
     --idsite="${SITE_ID}" \
     --log-format-name=ncsa_extended \
+    --useragent-exclude=deploy-check \
+    --useragent-exclude=curl/ \
+    --useragent-exclude=Wget \
     --recorders=2 \
     batch.log > import.log 2>&1
 fi
