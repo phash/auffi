@@ -25,11 +25,7 @@
     <link rel="stylesheet" href="/tokens.css" />
     <link rel="stylesheet" href="/topbar-footer.css" />
     <link rel="stylesheet" href="/legal/style.css" />
-    <!-- Matomo Consent + Loader (DSGVO/TTDSG opt-in, gh review 2026-05-21) -->
-    <link rel="stylesheet" href="/matomo-consent.css" />
-    <script src="/matomo-consent.js" defer></script>
     <script src="/help-overlay.js" defer></script>
-    <!-- End Matomo -->
 
     <script type="application/ld+json">
       {
@@ -377,32 +373,28 @@
       </section>
 
       <section>
-        <h2 id="matomo">9. Reichweitenmessung (selbstgehostetes Matomo)</h2>
+        <h2 id="matomo">9. Reichweitenmessung (selbstgehostetes Matomo, aus Server-Logs)</h2>
         <p>
           Um zu verstehen, wie Menschen <code>auffi.app</code> finden und
-          ob der Dienst &uuml;berhaupt genutzt wird, betreiben wir eine
-          <strong>selbstgehostete Matomo-Instanz auf demselben deutschen
-          Server</strong> (<code>musikersuche.org/matomo/</code>, IONOS
-          Frankfurt). Keine externen Analyse-Dienste, kein Google
-          Analytics, kein Facebook Pixel, keine externen Fonts (keine
-          Google Fonts), keine externen Scripts au&szlig;er der eigenen
-          Matomo-Instanz.
+          ob der Dienst &uuml;berhaupt genutzt wird, werten wir die Aufrufe
+          unserer Seiten mit einer <strong>selbstgehosteten Matomo-Instanz
+          auf demselben deutschen Server</strong> aus
+          (<code>musikersuche.org/matomo/</code>, IONOS Frankfurt). Keine
+          externen Analyse-Dienste, kein Google Analytics, kein Facebook
+          Pixel, keine externen Fonts (keine Google Fonts), keine externen
+          Scripts.
         </p>
         <p>
-          <strong>Opt-in via Banner.</strong> Beim ersten Besuch der
-          Marketing-Seiten erscheint unten ein Hinweis mit zwei Buttons:
-          „Statistik OK" und „Ablehnen". Erst nach „Statistik OK" wird
-          die Matomo-Datei nachgeladen und ein Seitenaufruf gez&auml;hlt;
-          „Ablehnen" speichert lokal eine Ablehnung im
-          <code>localStorage</code>, der Banner verschwindet, kein Matomo
-          wird je geladen. Diese Entscheidung gilt browser-weit f&uuml;r
-          alle Auffi-Seiten und kann jederzeit zur&uuml;ckgesetzt werden,
-          indem du in deinem Browser den
-          <code>auffi_matomo_consent</code>-Eintrag im
-          <code>localStorage</code> l&ouml;schst — beim n&auml;chsten Besuch
-          erscheint der Banner dann wieder. Hat dein Browser
-          <em>Do-Not-Track</em> (DNT) aktiviert, wird Matomo gar nicht
-          erst angeboten — wir lesen das Signal still und tracken nicht.
+          <strong>Ohne Script, ohne Cookies, ohne Banner.</strong> Seit
+          Dezember 2026 l&auml;uft auf unseren Seiten kein
+          Statistik-Script mehr. Stattdessen schreibt unser Webserver f&uuml;r
+          jeden Seitenaufruf eine Protokollzeile, deren IP-Adresse
+          <strong>schon beim Schreiben gek&uuml;rzt</strong> ist (IPv4 auf
+          die ersten zwei Oktette, z.&nbsp;B. <code>84.112.0.0</code>; IPv6
+          auf die ersten 32 Bit). Diese Zeilen werden st&uuml;ndlich in Matomo
+          eingelesen. Auf deinem Ger&auml;t wird dabei nichts gespeichert oder
+          ausgelesen &mdash; kein Cookie, kein <code>localStorage</code>,
+          kein Fingerprinting.
         </p>
         <h3>Was erfasst wird</h3>
         <ul>
@@ -411,22 +403,23 @@
             Marketing-, Vergleichs- und Rechtsseiten (Startseite, Download,
             Impressum, Datenschutz, die <code>/vergleich/</code>- und
             Themenseiten sowie deren englische Fassungen), nicht die
-            laufende Sitzung
+            laufende Sitzung: ein Aufruf mit Verbindungs-Code wird gar nicht
+            erst protokolliert
           </li>
           <li>
             <strong>Herkunft des Aufrufs</strong> — Suchmaschine,
-            Direktaufruf oder Backlink (kein Klick-Tracking innerhalb der
-            Seite)
+            Direktaufruf oder Backlink, als Adresse ohne Parameter (kein
+            Klick-Tracking innerhalb der Seite)
           </li>
           <li>
-            <strong>Grobe Geo-Region</strong> — abgeleitet aus der vor der
-            Speicherung anonymisierten IP (letzte zwei Oktette
-            verworfen, z.&nbsp;B. <code>84.xxx.xxx.xxx</code>); aus dem
-            Rest lässt sich nur das Land grob bestimmen
+            <strong>Grobe Geo-Region</strong> — abgeleitet aus der
+            gek&uuml;rzten IP; daraus l&auml;sst sich nur das Land grob
+            bestimmen
           </li>
           <li>
             <strong>Browser- und Betriebssystem-Familie</strong> (z.&nbsp;B.
-            „Chrome / Linux") — zur Sicherstellung der Kompatibilität
+            „Chrome / Linux") aus der Browserkennung — zur Sicherstellung
+            der Kompatibilit&auml;t
           </li>
           <li>
             <strong>Aggregierte Backend-Z&auml;hlung</strong> — wie oft ein
@@ -449,10 +442,12 @@
         </ul>
         <h3>Was NICHT erfasst wird</h3>
         <ul>
+          <li>Die vollst&auml;ndige IP-Adresse — sie wird nie in diese Protokollzeile geschrieben</li>
           <li>Mausbewegungen, Scroll-Verhalten, Klicks innerhalb der Seite</li>
           <li>
             Eingaben (insbesondere keine Verbindungs-Codes, keine
-            Passwörter, keine Formularfeld-Inhalte)
+            Passwörter, keine Formularfeld-Inhalte) und keine
+            URL-Parameter
           </li>
           <li>
             Inhalt der Bildschirm-Sitzungen — die werden Ende-zu-Ende
@@ -460,39 +455,40 @@
             Matomo noch unseren Server
           </li>
           <li>
-            Aktivität während einer laufenden Verbindung — das
-            Matomo-Script wird nur beim initialen Laden der Marketing-
-            und Legal-Seiten ausgeführt
+            Aktivität während einer laufenden Verbindung, Abrufe von
+            Bildern, Scripts und Schriften, Fehlerseiten sowie bekannte
+            Bots und Suchmaschinen-Crawler
           </li>
         </ul>
         <h3>Technische Datenschutz-Maßnahmen</h3>
         <ul>
           <li>
-            <strong>Cookielos</strong> — Matomo l&auml;uft im
-            <code>disableCookies</code>-Modus. Es werden keine
-            Tracking-Cookies gesetzt. Trotzdem holen wir aktiv deine
-            Einwilligung (siehe Banner oben) — wir folgen damit der
-            strengeren Auslegung von § 25 TTDSG durch den LfDI
-            Niedersachsen und gehen auf Nummer sicher.
+            <strong>Kein Zugriff auf dein Ger&auml;t</strong> — kein
+            Script, keine Cookies, kein <code>localStorage</code>. Weil
+            nichts auf deinem Endger&auml;t gespeichert oder ausgelesen wird,
+            ist keine Einwilligung nach § 25 TDDDG n&ouml;tig; deshalb gibt
+            es auch keinen Banner mehr.
           </li>
           <li>
-            <strong>IP-Anonymisierung</strong> — die letzten zwei Oktette
-            der IP werden auf Matomo-Seite verworfen, bevor irgendetwas
-            gespeichert wird.
+            <strong>IP-K&uuml;rzung vor dem Speichern</strong> — die
+            K&uuml;rzung passiert im Webserver, bevor die Zeile geschrieben
+            wird; Matomo bekommt die volle Adresse nie zu sehen.
           </li>
           <li>
-            <strong>Do-Not-Track respektiert</strong> — sendet dein
-            Browser das DNT-Header (Firefox-Setting „Websites mitteilen,
-            dass meine Aktivitäten nicht verfolgt werden sollen",
-            entsprechende Brave-/Tor-/Safari-Defaults), wird gar nichts
-            erfasst.
+            <strong>Do-Not-Track und Global Privacy Control respektiert</strong>
+            — sendet dein Browser <code>DNT: 1</code> (Firefox-Setting
+            „Websites mitteilen, dass meine Aktivit&auml;ten nicht verfolgt
+            werden sollen") oder <code>Sec-GPC: 1</code> (Brave, Tor und
+            andere), wird f&uuml;r Matomo gar keine Zeile geschrieben.
           </li>
         </ul>
         <p>
           Verarbeitungsgrundlage: Art. 6 Abs. 1 lit. f DSGVO
           (berechtigtes Interesse an aggregierter Reichweitenmessung zur
           Weiterentwicklung des Dienstes). Du kannst der Erfassung
-          jederzeit per DNT-Browser-Einstellung widersprechen.
+          jederzeit per DNT- oder GPC-Browser-Einstellung oder formlos per
+          E-Mail widersprechen. Die gek&uuml;rzten Protokollzeilen rotieren
+          nach wenigen Tagen (h&ouml;chstens 30&nbsp;MB Container-Log).
           <strong>Aufbewahrung in Matomo: 14 Monate</strong>, danach
           automatische Aggregation auf monatlicher Ebene und Löschung
           der Roh-Daten.
