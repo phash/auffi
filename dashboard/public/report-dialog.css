@@ -35,15 +35,6 @@
   .auffi-report-fab-label { display: none; }
   .auffi-report-fab { padding: 0.5625rem; }
 }
-/* Lift clear of the Matomo consent bar (same offsets the bar reserves). */
-body.matomo-consent-shown .auffi-report-fab {
-  bottom: calc(var(--footer-height, 0px) + 5.5rem);
-}
-@media (max-width: 580px) {
-  body.matomo-consent-shown .auffi-report-fab {
-    bottom: calc(var(--footer-height, 0px) + 8.5rem);
-  }
-}
 
 /* ── Overlay + card ── */
 .auffi-report {

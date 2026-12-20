@@ -109,21 +109,3 @@ test("notch button focus flow from impressum", async ({ page }) => {
   });
 });
 
-// Matomo consent banner — fresh visit on a clean profile shows it.
-test("matomo consent banner on first visit", async ({ browser }) => {
-  const ctx = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    colorScheme: "light",
-    // Force-clear any cached consent: fresh ephemeral context.
-  });
-  const page = await ctx.newPage();
-  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  // Give the banner a beat to mount.
-  await page.waitForTimeout(300);
-  await page.screenshot({
-    path: path.join(OUT, "matomo-consent-banner.png"),
-    fullPage: false,
-    clip: { x: 0, y: 500, width: 1440, height: 400 },
-  });
-  await ctx.close();
-});

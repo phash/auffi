@@ -8,7 +8,7 @@ import { JSDOM } from "jsdom";
 // steps that have drifted before: the GeoIP country lookup on the full viewer
 // IP (backend/src/geoip.ts), the immediate hard-delete of accounts
 // (migration 0013 dropped the never-wired soft-delete), and the Matomo
-// consent script being loaded on every static page, not just four. Plus the
+// statistics section covering every static page, not just four. Plus the
 // sharer's own traffic (update check against api.github.com in
 // sharer/src-tauri/src/update_check.rs) and the argon2id device-token hash
 // (backend/src/devices/handlers.ts), both of which the page once got wrong.
@@ -58,11 +58,27 @@ describe("Datenschutzerklärung matches the live processing", () => {
     expect(s6).toContain("15 Minuten");
   });
 
-  it("§9 covers every static page that loads the consent script", () => {
+  it("§9 covers every static page the statistics log counts", () => {
     const s9 = sectionText("9. Reichweitenmessung");
     expect(s9).not.toMatch(/Aufrufe der statischen Seiten — Startseite, Impressum, Datenschutz, Download/);
     expect(s9).toMatch(/Vergleichs/);
     expect(s9).toMatch(/nicht die laufende Sitzung/);
+  });
+
+  it("§9 describes the server-log import (nginx auffi_stats), not the retired consent banner", () => {
+    const s9 = sectionText("9. Reichweitenmessung");
+    // nginx/auffi-viewer.conf cuts the IP before writing; ops/matomo-import.sh
+    // imports hourly; no script runs in the browser since December 2026.
+    expect(s9).toMatch(/Ohne Script, ohne Cookies, ohne Banner/);
+    expect(s9).toMatch(/schon beim Schreiben gekürzt/);
+    expect(s9).toContain("84.112.0.0");
+    expect(s9).toMatch(/stündlich in Matomo/);
+    expect(s9).toMatch(/Verbindungs-Code wird gar nicht erst protokolliert/);
+    expect(s9).toContain("DNT: 1");
+    expect(s9).toContain("Sec-GPC: 1");
+    expect(s9).not.toContain("auffi_matomo_consent");
+    expect(s9).not.toMatch(/Statistik OK/);
+    expect(html).not.toContain("matomo-consent.js");
   });
 
   it("carries a current 'Stand' date", () => {

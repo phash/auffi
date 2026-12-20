@@ -248,6 +248,25 @@ rm -rf /tmp/caddy-restore
 
 Optionaler off-site Sync via `BACKUP_REMOTE_TARGET=user@host:/backups/auffi/` env-var (rsync, im Script bereits eingebaut, aktuell nicht gesetzt). User stellt den SSH-Key out-of-band bereit — kein Key im Repo.
 
+## Matomo-Server-Log-Import (seit 2026-12-20)
+
+Seitenstatistik ohne Script/Banner: nginx schreibt `auffi_stats`-Zeilen (IP schon gekürzt, s.
+`docs/matomo-dsgvo.md`), `ops/matomo-import.sh` liest sie stündlich aus `docker logs auffi-viewer`
+und importiert sie in Matomo Site 6. Das Skript wird von `deploy.sh` NICHT verteilt — einmalig
+von Hand:
+
+```bash
+scp ops/matomo-import.sh musikersuche@82.165.40.140:/opt/screenie/matomo-import.sh
+ssh musikersuche@82.165.40.140 'mkdir -p /opt/screenie/matomo && chmod 700 /opt/screenie/matomo'
+# matomo-import.auth.ini ([auth] token_auth=…, 0600) nach /opt/screenie/matomo/ legen
+# crontab (User musikersuche):
+# 37 * * * * /opt/screenie/matomo-import.sh >> /opt/screenie/matomo/cron.log 2>&1
+```
+
+Prüfen: `/opt/screenie/matomo/import.log` (letzter Lauf), `last-ts` (Unix-Sekunden, Fensterende).
+Ein fehlgeschlagener Import lässt `last-ts` stehen → der nächste Lauf holt das Fenster nach;
+`docker logs` hält nur 3×10 MB — nach mehr als ein paar Tagen Ausfall sind Zeilen weg.
+
 ## GeoIP MMDB Snapshot
 
 The `geoip` build stage in `backend/Dockerfile` downloads a DB-IP IP-to-Country Lite monthly

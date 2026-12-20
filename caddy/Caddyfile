@@ -64,17 +64,12 @@ auffi.app {
         # 2026-06-03 fix). Recompute the full set after any JSON-LD edit via:
         #   python3 -c "import re,hashlib,base64,glob; files=['viewer/index.html','viewer/en/index.html']+sorted(glob.glob('viewer/public/**/index.html',recursive=True)); print('\n'.join(sorted({'sha256-'+base64.b64encode(hashlib.sha256(m.encode()).digest()).decode() for f in files for m in re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>', open(f).read(), re.DOTALL) if m.strip() and 'src=' not in m[:60]})))"
         #
-        # `https://musikersuche.org` is whitelisted in script-src and
-        # connect-src so the self-hosted Matomo on the same VPS can load
-        # matomo.js (dynamically injected by /matomo-consent.js after
-        # the user opts in) and POST tracking pings. Matomo läuft seit
-        # 2026-05-21 als externes /matomo-consent.js (Vanilla-JS in
-        # viewer/public/) statt inline — Auslöser war das DSGVO/TTDSG-
-        # Review: cookieless allein reicht der LfDI-Niedersachsen-
-        # Auslegung nicht, ein Opt-in-Banner muss her. Matomos eigene
-        # Validator-Heuristik findet die externe Variante per HEAD nicht
-        # mehr — Site-ID + Tracker-URL stehen aber unverändert im JS,
-        # also klappt die tatsächliche Tracking-POST unbeeinflusst.
+        # `https://musikersuche.org` in script-src and connect-src is a
+        # leftover of the browser-side Matomo (consent banner, 2026-05-21 to
+        # 2026-12-20). Since 2026-12-20 Matomo is fed from the server log
+        # only (nginx auffi_stats + ops/matomo-import.sh, docs/matomo-dsgvo.md);
+        # no page loads a script from there any more. Harmless; drop it
+        # together with the cluster file's copy on the next CSP change.
         #
         # base-uri 'none': no page uses <base>. form-action 'self': every
         # form (dashboard auth/account, feedback FAB) is fetch()-submitted
