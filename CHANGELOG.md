@@ -7,6 +7,22 @@ Projekt nutzt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.8.3] — 2026-12-20
+
+Wartungsversion: Sicherheits- und Patch-Updates. An Verbindung und Protokoll
+ändert sich nichts.
+
+### Geändert
+
+- **TLS im Sharer:** rustls nutzt jetzt den aws-lc-rs-Provider statt ring
+  (rustls 0.23.48 hat ring als veraltet markiert). Die REST- und WSS-Verbindungen
+  der App bieten damit zuerst den hybriden Post-Quanten-Schlüsselaustausch
+  X25519MLKEM768 an. WebRTC (DTLS-SRTP) bleibt unverändert.
+- **Bibliotheken:** rustls 0.23.49, tauri-build 2.8.1, argon2 0.45.3, tsx,
+  jsdom 31.3, Node 22.24 / Alpine 3.25 im Backend-Image, nginx 1.30.8 und
+  coturn 4.19.2 (Dependabot #168, #169, #176, #177, #178).
+- **Website:** SyncVault im Footer verlinkt.
+
 ## [0.8.2] — 2026-12-12
 
 0.8.1 erschien am selben Tag nur als Vorabversion und wurde zurückgezogen:
