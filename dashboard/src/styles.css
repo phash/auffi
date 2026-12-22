@@ -302,7 +302,6 @@ main {
   padding: var(--space-6);
   margin-bottom: var(--space-4);
 }
-.card:first-child { padding-top: var(--space-6); }
 
 .card h1,
 .card h2 {

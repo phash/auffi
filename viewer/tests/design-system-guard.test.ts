@@ -90,6 +90,18 @@ function files(rel: string): string[] {
   return readdirSync(abs).flatMap((e) => files(`${rel}/${e}`));
 }
 
+describe("received files", () => {
+  it("sit above the floating report button once the session is over", () => {
+    const bottom = (css: string, sel: RegExp) => Number(css.match(sel)?.[1] ?? NaN);
+    const fab = bottom(read("viewer/public/report-dialog.css"), /\.auffi-report-fab \{[^}]*?bottom: ([\d.]+)rem/);
+    const list = bottom(
+      read("viewer/src/styles.css"),
+      /body:not\(\.streaming\) \.file-status-list \{ bottom: ([\d.]+)rem/,
+    );
+    expect(list - fab).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("one light/dark switch", () => {
   it("only the token files mention prefers-color-scheme in CSS", () => {
     const hits = SCAN.flatMap(files)

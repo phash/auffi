@@ -403,5 +403,4 @@ textarea.auffi-report-input {
 @media (prefers-reduced-motion: reduce) {
   .auffi-report-fab,
   .auffi-report-btn { transition: none; }
-  .auffi-report-fab:hover { transform: none; }
 }

@@ -724,6 +724,9 @@ body.streaming .entry-who { display: none; }
   max-width: min(360px, calc(100vw - 2rem));
   z-index: 100;
 }
+/* The floating report button returns when the stream ends; unsaved files stay
+   listed and need their "Speichern" button. */
+body:not(.streaming) .file-status-list { bottom: 4.5rem; }
 .file-status-row {
   display: flex;
   align-items: center;
@@ -918,7 +921,6 @@ body.streaming .landing-sections { display: none; }
 .flow-bar { fill: var(--panel-2); }
 .flow-ground { fill: var(--panel-2); }
 .flow-window { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
-.flow-line { fill: var(--line); }
 .flow-code { font: 500 30px var(--font-mono); fill: var(--fg); }
 .flow-code--small { font-size: 18px; }
 .flow-url { font: 500 14px var(--font-sans); fill: var(--muted); }
