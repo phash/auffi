@@ -25,8 +25,14 @@ jobs:
 
       # deploy.sh --rollback, the pre-flight guards, health-check.sh and the
       # Caddyfile/workflow/image-pin guards run against stubs (harness.sh) —
-      # no host is contacted. rsync + python3 + ssh-keygen ship with the
-      # runner image.
+      # no host is contacted. python3 + ssh-keygen ship with the runner image;
+      # rsync is missing from the act image that tb-ci uses.
+      - name: Install rsync
+        run: |
+          command -v rsync && exit 0
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends rsync
+
       - name: Syntax-check + run ops tests
         run: ops/tests/run-all.sh
 

@@ -90,7 +90,7 @@ install_stubs() {
   mkdir -p "${bin}"
   export STUB_LOG="${bin}/calls.log"
   : > "${STUB_LOG}"
-  REAL_RSYNC="$(command -v rsync)"
+  REAL_RSYNC="$(command -v rsync)" || { echo "rsync is not installed; these tests need it" >&2; exit 1; }
   export REAL_RSYNC
 
   # ssh: drop -tt / -o pairs, then run the remote command string locally.
