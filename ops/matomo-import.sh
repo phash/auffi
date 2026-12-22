@@ -12,12 +12,16 @@
 # - import_logs.py is copied fresh from the Matomo container each run; it
 #   skips known bots on its own; deploy.sh health checks (UA
 #   auffi-deploy-check) and curl/wget are excluded here.
+# - Crawlers from Google Cloud pose as browsers, so no user agent filter
+#   catches them; CLOUD_CRAWLERS drops their /16 ranges (half of all visits on
+#   2026-12-21/22). Cost: a real visitor behind a VPN in these ranges is lost.
 # - Token: matomo-import.auth.ini (0600) beside the state, never in the repo.
 set -euo pipefail
 
 STATE_DIR="${AUFFI_MATOMO_DIR:-/opt/screenie/matomo}"
 MATOMO_URL="${AUFFI_MATOMO_URL:-https://musikersuche.org/matomo/}"
 SITE_ID="${AUFFI_MATOMO_SITE_ID:-6}"
+CLOUD_CRAWLERS='^(34\.91|34\.96|35\.214|35\.215)\.'
 
 cd "${STATE_DIR}"
 exec 9>lock
@@ -29,7 +33,8 @@ now="$(date -u +%s)"
 last="$(cat last-ts 2>/dev/null || echo $((now - 3600)))"
 
 docker logs --since "${last}" --until "${now}" auffi-viewer 2>/dev/null \
-  | grep -E '^[0-9A-Fa-f:.]+ - - \[' > batch.log || true
+  | grep -E '^[0-9A-Fa-f:.]+ - - \[' \
+  | grep -vE "${CLOUD_CRAWLERS}" > batch.log || true
 
 if [[ -s batch.log ]]; then
   python3 import_logs.py \

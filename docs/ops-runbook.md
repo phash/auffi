@@ -266,6 +266,8 @@ ssh musikersuche@82.165.40.140 'mkdir -p /opt/screenie/matomo && chmod 700 /opt/
 Prüfen: `/opt/screenie/matomo/import.log` (letzter Lauf), `last-ts` (Unix-Sekunden, Fensterende).
 Ein fehlgeschlagener Import lässt `last-ts` stehen → der nächste Lauf holt das Fenster nach;
 `docker logs` hält nur 3×10 MB — nach mehr als ein paar Tagen Ausfall sind Zeilen weg.
+Getarnte Crawler (Browser-UA aus einem Cloud-Netz): /16 in `CLOUD_CRAWLERS` im Skript ergänzen, Test
+`ops/tests/matomo-import.test.sh` anpassen, Skript wieder per `scp` verteilen. Wirkt nur für neue Importe.
 
 ## GeoIP MMDB Snapshot
 
