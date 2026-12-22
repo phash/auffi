@@ -2,6 +2,8 @@
    the CSP is `style-src 'self'` and an inline block is dropped in production.
    Colours and type come from /tokens.css + /topbar-footer.css. */
 
+*, *::before, *::after { box-sizing: border-box; }
+
 main {
   max-width: 560px;
   margin: 0 auto;
@@ -13,11 +15,8 @@ h1 {
   margin: 0 0 0.75rem;
 }
 .code {
-  font-family: var(--font-mono);
   color: var(--muted);
   font-size: 0.875rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   margin: 0 0 1.5rem;
 }
 p {
@@ -28,8 +27,8 @@ p {
 .cta {
   display: inline-flex;
   align-items: center;
-  background: var(--grad-accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
   text-decoration: none;
   padding: 0.65rem 1.4rem;
   border-radius: var(--radius-sm);

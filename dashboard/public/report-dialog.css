@@ -1,5 +1,5 @@
 /* Shared "Problem melden" dialog — source of truth; copies synced by viewer/scripts/sync-report-ui.ts */
-/* Dark Engineering: colours only via design/tokens.css custom properties
+/* Colours only via design/tokens.css custom properties
    (static pages load /tokens.css, the Vite surfaces import them). The light/
    dark switch lives in the token file, never here. */
 
@@ -7,25 +7,25 @@
 .auffi-report-fab {
   position: fixed;
   right: 1.25rem;
-  bottom: calc(var(--footer-height, 0px) + 1rem);
+  bottom: 1rem;
   z-index: 600;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5625rem 1rem;
-  background: var(--grad-accent);
-  color: var(--on-accent);
-  border: none;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 150ms ease, background 120ms ease;
+  transition: color 120ms ease, border-color 120ms ease;
 }
 .auffi-report-fab:hover {
-  background: var(--mint);
-  transform: translateY(-2px);
+  color: var(--fg);
+  border-color: var(--muted);
 }
 .auffi-report-fab:focus-visible {
   outline: 2px solid var(--fg);
@@ -76,15 +76,11 @@
 }
 .auffi-report-heading {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 1.125rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--fg);
   overflow-wrap: anywhere;
 }
-.auffi-report-heading::before { content: "/ "; color: var(--accent-text); }
 .auffi-report-heading:focus { outline: none; }
 .auffi-report-heading:focus-visible {
   outline: 2px solid var(--fg);
@@ -135,10 +131,7 @@
   gap: 0.3125rem;
 }
 .auffi-report-label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .auffi-report-hint,
@@ -289,10 +282,7 @@ textarea.auffi-report-input {
 }
 .auffi-report-tech summary {
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .auffi-report-tech summary:focus-visible {
@@ -377,9 +367,9 @@ textarea.auffi-report-input {
   background: color-mix(in srgb, var(--mint) 10%, transparent);
 }
 .auffi-report-btn-primary {
-  background: var(--grad-accent);
+  background: var(--action);
   border-color: transparent;
-  color: var(--on-accent);
+  color: var(--on-action);
 }
 .auffi-report-btn-primary:hover {
   background: var(--mint);

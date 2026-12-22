@@ -1,7 +1,7 @@
 @import "../../design/tokens.css";
 
 /* ============================================================
- * AUFFI · DASHBOARD · DARK ENGINEERING
+ * AUFFI · DASHBOARD · ACCOUNT + DEVICES
  * ============================================================
  * Colours, type and radii come from design/tokens.css (shared with the
  * website, viewer app and sharer). Class names are stable: the vitest +
@@ -69,17 +69,11 @@ html, body {
   line-height: 1.5;
 }
 
-/* Page ground: hairline grid + green glow at the foot (as on the website). */
 body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(120% 60% at 50% 115%, var(--glow), transparent 60%),
-    linear-gradient(var(--line-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
-  background-size: 100% 100%, 160px 160px, 160px 160px;
+  background: var(--bg);
 }
 
 :focus-visible {
@@ -103,10 +97,6 @@ a:hover { border-bottom-color: var(--mint); }
   z-index: 10;
 }
 
-/* 3-Zonen-Leiste (gespiegelt vom Viewer): Marke links, CTA-Gruppe echt
-   zentriert, Aktionen rechts. Linke + rechte Zone wachsen gleich (flex 1 1 0),
-   damit die Mitte optisch zentriert bleibt statt zur breiteren Seite zu
-   driften. */
 .topbar-meta {
   display: flex;
   align-items: center;
@@ -114,17 +104,14 @@ a:hover { border-bottom-color: var(--mint); }
   padding: var(--space-3) var(--space-6);
   border-bottom: 1px solid var(--line);
 }
-.topbar-meta .brand { flex: 1 1 0; min-width: 0; }
+.topbar-meta .brand { flex: 0 0 auto; margin-right: 0.75rem; }
 .topbar-center {
   flex: 0 0 auto;
   display: flex;
-  align-items: stretch;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--panel);
+  align-items: center;
+  gap: 0.25rem;
 }
-.topbar-meta .topbar-actions { flex: 1 1 0; justify-content: flex-end; }
+.topbar-meta .topbar-actions { margin-left: auto; }
 
 .brand {
   display: inline-flex;
@@ -133,8 +120,6 @@ a:hover { border-bottom-color: var(--mint); }
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: 0.875rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
   color: var(--fg);
   border-bottom: none;
 }
@@ -147,26 +132,16 @@ a:hover { border-bottom-color: var(--mint); }
   background: url("/brand-mark.svg") center / contain no-repeat;
 }
 .brand-mark {
-  color: var(--fg);
-  padding: 0.1875rem 0.4375rem 0.125rem;
-  letter-spacing: 0.12em;
-  border-radius: var(--radius-sm);
-}
-.brand-sep {
-  color: var(--muted);
-  font-weight: 400;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
 }
 .brand-section {
-  color: var(--fg);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.8125rem;
-  letter-spacing: 0.18em;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--muted);
 }
 
-/* Zentrale CTA-Pillen — spiegeln den Viewer-Topbar, damit das Dashboard als
-   dasselbe Produkt liest. Verbinden = solide Emerald-Pille (primär),
-   Download = Outline-Pille (sekundär). */
+/* Links zu Viewer und Download, gespiegelt vom Viewer-Topbar. */
 .topbar-cta {
   height: 34px;
   padding: 0 1.125rem;
@@ -179,18 +154,16 @@ a:hover { border-bottom-color: var(--mint); }
   font-weight: 600;
   white-space: nowrap;
   border: 0;
-  border-right: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   transition: background 120ms ease, filter 120ms ease;
 }
-.topbar-cta:last-child { border-right: 0; }
 .topbar-cta:hover { border-bottom-color: transparent; }
 
 .topbar-cta-connect {
-  background: var(--grad-accent);
-  border-color: transparent;
-  color: var(--on-accent);
+  background: transparent;
+  color: var(--fg);
 }
-.topbar-cta-connect:hover { filter: brightness(1.06); }
+.topbar-cta-connect:hover { background: var(--panel-2); }
 
 .topbar-cta-download {
   background: transparent;
@@ -198,8 +171,7 @@ a:hover { border-bottom-color: var(--mint); }
 }
 .topbar-cta-download:hover { background: var(--panel-2); }
 
-/* Kaffee-Link — bewusst leise gehalten. Das ☕ ist die einzige warme Note im
-   sonst durchgehend emeralden System (Chanel-Regel: ein Akzent, sonst ruhig). */
+/* Kaffee-Link, bewusst leise gehalten. */
 .topbar-coffee {
   display: inline-flex;
   align-items: center;
@@ -254,13 +226,12 @@ a:hover { border-bottom-color: var(--mint); }
   outline-offset: 2px;
 }
 
-/* Zentrierte Tab-Nav. Kein Nummern-Präfix: Übersicht/Geräte/Account ist keine
+/* Tab-Nav. Kein Nummern-Präfix: Übersicht/Geräte/Account ist keine
    Reihenfolge, also gäbe es nichts zu nummerieren — der aktive Tab wird über
-   die Emerald-Unterlinie markiert. */
+   die Unterlinie markiert. */
 #dashboard-nav {
   display: flex;
   align-items: stretch;
-  justify-content: center;
   gap: var(--space-6);
   padding: 0 var(--space-6);
   flex-wrap: wrap;
@@ -290,13 +261,12 @@ a:hover { border-bottom-color: var(--mint); }
 }
 
 /* Schmale Viewports: CTA-Gruppe rutscht unter Marke + Aktionen auf eine
-   eigene, zentrierte Zeile. */
+   eigene Zeile. */
 @media (max-width: 720px) {
   .topbar-meta { flex-wrap: wrap; }
   .topbar-center {
     order: 3;
     flex: 1 1 100%;
-    justify-content: center;
     margin-top: var(--space-2);
   }
 }
@@ -324,8 +294,7 @@ main {
   width: 100%;
 }
 
-/* ── Card — rounded surface with soft shadow.
-     Heading ::before recast from amber ▌ glyph to emerald bar. ── */
+/* ── Card ── */
 .card {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -348,22 +317,10 @@ main {
   gap: 0.625rem;
 }
 .card h1 {
-  font-size: 1.5rem;
-  letter-spacing: -0.005em;
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
   margin-bottom: var(--space-4);
-}
-/* Heading marker: rounded emerald bar replaces the ▌ glyph */
-.card h1::before,
-.card h2::before {
-  content: "";
-  display: inline-block;
-  width: 4px;
-  height: 1em;
-  margin-right: .5em;
-  vertical-align: -0.12em;
-  border-radius: var(--radius-sm);
-  background: var(--mint);
-  flex-shrink: 0;
 }
 
 /* Status / muted text ── */
@@ -371,38 +328,33 @@ main {
   color: var(--muted);
   text-align: left;
   padding: var(--space-6) 0;
-  font-family: var(--font-mono);
   font-size: 0.8125rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.loading::before {
-  content: "···";
-  margin-right: 0.5em;
-  color: var(--accent-text);
-  letter-spacing: 0.2em;
 }
 .error {
   color: var(--error);
   font-size: 0.9375rem;
   margin: var(--space-2) 0;
-  font-family: var(--font-mono);
-  border-left: 3px solid var(--error);
-  padding-left: 0.75rem;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 .muted {
   color: var(--muted);
 }
 
+.card form { max-width: 28rem; }
+.card form > label:not(:first-child) { margin-top: var(--space-4); }
+.card form > button { margin-top: var(--space-4); }
+
+/* Headings receive focus from the router after navigation; they are not controls. */
+h1[tabindex="-1"]:focus-visible { outline: none; }
+
+/* Sign-in, sign-up and password forms: one narrow column. */
+.card--auth { max-width: 28rem; margin-inline: auto; padding: var(--space-8); }
+.card--auth form > button { width: 100%; min-height: 44px; margin-top: var(--space-6); font-size: 0.9375rem; }
+
 /* ── Forms ── */
 label {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-bottom: var(--space-2);
 }
@@ -456,9 +408,9 @@ button {
 }
 button.primary,
 .btn.primary {
-  background: var(--grad-accent);
-  color: var(--on-accent);
-  border: 1px solid var(--mint);
+  background: var(--action);
+  color: var(--on-action);
+  border: 1px solid transparent;
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: 0.8125rem;
@@ -469,7 +421,6 @@ button.primary,
 button.primary:hover,
 .btn.primary:hover {
   filter: brightness(1.06);
-  transform: translateY(-1px);
 }
 button.primary:disabled,
 .btn.primary:disabled {
@@ -495,7 +446,6 @@ button.danger:hover,
 .btn.danger:hover {
   background: var(--error);
   border-color: var(--error);
-  transform: translateY(-1px);
 }
 button.danger:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
@@ -537,23 +487,15 @@ button:focus-visible,
 .site-footer {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-6);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  padding: var(--space-4) var(--space-6) 4.5rem; /* room for the floating report button */
+  font-size: 0.8125rem;
   color: var(--muted);
   border-top: 1px solid var(--line);
-  background: var(--panel);
 }
 .footer-mark { color: var(--fg); }
-.footer-rule {
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-.footer-links { display: flex; gap: 0.625rem; align-items: center; }
+.footer-links { display: flex; gap: 1.25rem; align-items: center; }
 .site-footer a {
   color: var(--muted);
   border-bottom: 1px solid transparent;
@@ -574,17 +516,13 @@ button:focus-visible,
   margin: 0;
 }
 .stat-grid dt {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   color: var(--muted);
   font-weight: 400;
   padding-top: 0.0625rem;
 }
 .stat-grid dd {
   margin: 0;
-  font-family: var(--font-mono);
   font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
@@ -653,33 +591,15 @@ button:focus-visible,
 }
 a.kpi-tile { color: inherit; border-bottom: none; }
 a.kpi-tile:hover {
-  transform: translateY(-2px);
+  background: var(--panel-2);
   border-bottom: none;
 }
-a.kpi-tile::after {
-  content: "↗";
-  position: absolute;
-  right: var(--space-4);
-  top: var(--space-3);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  transition: color 120ms ease, transform 120ms ease;
-}
-a.kpi-tile:hover::after {
-  color: var(--accent-text);
-  transform: translate(2px, -2px);
-}
 .kpi-label {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   color: var(--muted);
   font-weight: 500;
 }
 .kpi-value {
-  font-family: var(--font-mono);
   font-size: 2rem;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -688,10 +608,8 @@ a.kpi-tile:hover::after {
   line-height: 1;
 }
 .kpi-sublabel {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   color: var(--muted);
-  letter-spacing: 0.04em;
 }
 
 .admin-quicknav {
@@ -701,7 +619,6 @@ a.kpi-tile:hover::after {
   display: flex;
   flex-direction: column;
   gap: 0;
-  counter-reset: quick;
 }
 .admin-quicknav li {
   border-top: 1px solid var(--line);
@@ -718,21 +635,7 @@ a.kpi-tile:hover::after {
   font-size: 0.9375rem;
   transition: color 120ms ease;
 }
-.admin-quicknav a::before {
-  counter-increment: quick;
-  content: "[" counter(quick, decimal-leading-zero) "]";
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-  flex-shrink: 0;
-  background: var(--panel-2);
-  border-radius: var(--radius-sm);
-  padding: 0.1rem 0.45rem;
-  transition: background 120ms ease, color 120ms ease;
-}
 .admin-quicknav a:hover { color: var(--accent-text); border: none; }
-.admin-quicknav a:hover::before { color: var(--on-accent); background: var(--mint); }
 
 /* ============================================================
    Admin Users — table + filter chips + search
@@ -805,12 +708,9 @@ a.kpi-tile:hover::after {
 .admin-users-table tr.row-clickable { cursor: pointer; }
 .admin-users-table tr.row-clickable:hover { background: var(--panel-2); }
 .admin-users-table th {
-  font-family: var(--font-mono);
   color: var(--muted);
   font-weight: 500;
-  font-size: 0.625rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-size: 0.8125rem;
   padding-top: var(--space-2);
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line);
@@ -830,10 +730,7 @@ a.kpi-tile:hover::after {
   border: 1px dashed var(--line);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   color: var(--muted);
   transition: background 120ms ease, color 120ms ease, border-style 120ms ease;
 }
@@ -849,10 +746,7 @@ a.kpi-tile:hover::after {
 /* Status badges — rounded pills */
 .user-badge {
   display: inline-block;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   padding: 0.125rem 0.5rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
@@ -900,16 +794,9 @@ a.kpi-tile:hover::after {
 }
 .admin-modal h2 {
   margin: 0;
-  font-family: var(--font-mono);
   font-weight: 500;
-  font-size: 0.875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 1.125rem;
   color: var(--fg);
-}
-.admin-modal h2::before {
-  content: "/ ";
-  color: var(--accent-text);
 }
 .admin-modal-reason {
   width: 100%;
@@ -936,9 +823,7 @@ a.kpi-tile:hover::after {
 }
 .admin-modal-error {
   color: var(--error);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
   margin: 0;
 }
 
@@ -991,10 +876,7 @@ a.kpi-tile:hover::after {
    ============================================================ */
 a.muted {
   color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   border-bottom: 1px solid transparent;
 }
 a.muted:hover {

@@ -100,7 +100,6 @@
     <header id="top-bar" role="banner">
       <div class="topbar-left">
         <a href="/en/" class="topbar-wordmark" aria-label="Auffi — Go to home page">Auffi</a>
-        <span class="topbar-tagline" aria-hidden="true">Screen sharing — Open Source</span>
       </div>
 
       <div class="topbar-center">
@@ -316,6 +315,8 @@
             Connection, security and controls are unchanged.
           </li>
         </ul>
+        <details class="older-releases">
+          <summary>Older versions</summary>
         <h3>0.7.6 (2026-11-17)</h3>
         <ul class="release-list">
           <li>
@@ -702,9 +703,10 @@
             <a href="https://github.com/phash/auffi/blob/main/docs/security-review-2026-05.md">security-review-2026-05.md</a>.
           </li>
         </ul>
+        </details>
         <p>
           <a href="https://github.com/phash/auffi/releases" rel="noopener noreferrer">
-            All releases on GitHub →
+            All releases on GitHub
           </a>
         </p>
       </section>
@@ -720,24 +722,24 @@
         </p>
         <div class="trust-grid">
           <article>
-            <h3>🔒 End-to-end encrypted</h3>
+            <h3>End-to-end encrypted</h3>
             <p>WebRTC with DTLS-SRTP. The server only brokers the
               initial handshake — pixels and input flow directly
               between the devices; only if firewalls block that does our
               TURN relay forward the still-encrypted packets.</p>
           </article>
           <article>
-            <h3>🇩🇪 Servers in Germany</h3>
+            <h3>Servers in Germany</h3>
             <p>Hosted in Frankfurt. GDPR-compliant, no third-party
               trackers, no Google Fonts, no CDN pings.</p>
           </article>
           <article>
-            <h3>🆓 AGPL-3.0</h3>
+            <h3>AGPL-3.0</h3>
             <p>Source code on GitHub, forks allowed — hosted forks
               must publish their changes under the same license.</p>
           </article>
           <article>
-            <h3>📦 Self-hosting</h3>
+            <h3>Self-hosting</h3>
             <p>Docker Compose stack in the repo. Self-hosting fully
               documented in <a href="https://github.com/phash/auffi/tree/main/ops">ops/</a>.</p>
           </article>
@@ -771,13 +773,9 @@
       </span>
       <span class="legal-links">
         <a href="/impressum/">Impressum</a>
-        ·
         <a href="/datenschutz/">Datenschutz</a>
-        ·
         <a href="https://github.com/phash/auffi" target="_blank" rel="noopener noreferrer">GitHub</a>
-        ·
         <a href="https://github.com/phash/auffi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a>
-        ·
         <button type="button" class="site-footer__report" data-auffi-report>Report a problem</button>
       </span>
       <span class="footer-donate">

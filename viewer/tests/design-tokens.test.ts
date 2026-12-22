@@ -43,8 +43,8 @@ describe("design tokens (design/tokens.css)", () => {
       for (const bg of ["--bg", "--panel"])
         expect(contrast(token(fg, m), token(bg, m)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
-  it.each(["dark", "light"] as const)("%s: on-accent meets AA on both gradient ends", (m) => {
-    expect(contrast(token("--on-accent", m), token("--teal", m))).toBeGreaterThanOrEqual(4.5);
+  it.each(["dark", "light"] as const)("%s: text on filled buttons and mint fills meets AA", (m) => {
+    expect(contrast(token("--on-action", m), token("--action", m))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(token("--on-accent", m), token("--mint", m))).toBeGreaterThanOrEqual(4.5);
   });
   it.each(["dark", "light"] as const)("%s: error and warn are readable on bg", (m) => {

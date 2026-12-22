@@ -231,7 +231,7 @@ async function loadSettings(): Promise<void> {
 
 function applyLargeCode(enabled: boolean): void {
   if (enabled) {
-    codeEl.style.fontSize = "2.75rem";
+    codeEl.style.fontSize = "3.375rem";
   } else {
     codeEl.style.fontSize = "";
   }

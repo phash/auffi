@@ -53,6 +53,10 @@ describe("design system guard", () => {
       .map(([, n]) => n);
     expect(defs).toEqual([]);
   });
+  // UI refresh 2026-12: labels are sentence case, surfaces are plain.
+  it.each(SURFACES)("%s uses no all-caps labels and no gradients", (f) => {
+    expect(read(f)).not.toMatch(/text-transform:\s*uppercase|(linear|radial)-gradient\(/);
+  });
   // Controls drawn on top of the video sit on a fixed dark overlay in both
   // modes, so their ring is white rather than --fg.
   const ON_VIDEO = /#video-controls|\.pan-btn|#input-toggle|#file-send-btn|#disconnect/;
@@ -63,6 +67,14 @@ describe("design system guard", () => {
       if (!/outline\s*:/.test(body) || /outline\s*:\s*(none|0)/.test(body)) continue;
       expect(body, selector.trim()).toMatch(ON_VIDEO.test(selector) ? /var\(--fg\)|#ffffff/ : /var\(--fg\)/);
     }
+  });
+});
+
+describe("site footer", () => {
+  it("sits at the end of the page instead of covering the content", () => {
+    const rule = read("viewer/public/site-chrome.css").match(/#site-footer \{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).not.toMatch(/position:\s*(fixed|sticky)/);
   });
 });
 

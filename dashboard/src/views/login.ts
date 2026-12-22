@@ -10,7 +10,7 @@ import { refreshSession } from "../session.js";
 
 export const renderLogin: RouteRenderer = (root: HTMLElement, ctx: RouteContext) => {
   const card = document.createElement("section");
-  card.className = "card";
+  card.className = "card card--auth";
 
   const h1 = document.createElement("h1");
   h1.textContent = "Anmelden";

@@ -154,7 +154,6 @@
     <header id="top-bar" role="banner">
       <div class="topbar-left">
         <a href="/en/" class="topbar-wordmark" aria-label="Auffi — Go to home page">Auffi</a>
-        <span class="topbar-tagline" aria-hidden="true">Screen sharing — Open Source</span>
       </div>
 
       <div class="topbar-center">
@@ -259,8 +258,8 @@
     </div>
 
     <div class="hero">
-      <p class="eyebrow">Open source · GDPR-compliant · Servers in Germany</p>
-      <h1 class="hero-title">Share your screen <span class="hl">in seconds</span> — no install.</h1>
+      <h1 class="hero-title">Share your screen in seconds, no install.</h1>
+      <p class="hero-lead">Free and open source. The servers are in Germany.</p>
 
     <div class="entry">
     <main id="app" class="entry-help">
@@ -283,7 +282,7 @@
         </svg>
       </button>
 
-      <p class="entry-who">I'm helping</p>
+      <h2 class="entry-who">I'm helping</h2>
 
       <p class="instruction">Need to get help? Enter the code the other person gave you.</p>
 
@@ -318,25 +317,6 @@
         </button>
       </div>
 
-      <!-- gh #38 — sekundärer CTA für Account / Unattended Access.
-           Bleibt unter dem Code-Input damit der Ad-hoc-Flow (Code
-           tippen → Verbinden) der primäre Pfad bleibt. -->
-      <section id="account-cta" class="account-cta" aria-labelledby="account-cta-heading">
-        <h2 id="account-cta-heading" class="account-cta-heading">Using it regularly?</h2>
-        <p class="account-cta-text">
-          Create an account and pair your own devices once — after
-          that you connect any time with a fixed device ID and device
-          password, without anyone having to click on the device.
-        </p>
-        <div class="account-cta-actions">
-          <a href="/dashboard/login" class="account-cta-btn account-cta-btn-secondary">
-            Log in
-          </a>
-          <a href="/dashboard/signup" class="account-cta-btn account-cta-btn-primary">
-            Create account
-          </a>
-        </div>
-      </section>
 
       <section
         id="session-summary"
@@ -436,8 +416,7 @@
       </div>
     </main>
     <aside class="entry-need" aria-labelledby="entry-need-heading">
-      <p class="entry-who">I need help</p>
-      <h2 id="entry-need-heading" class="entry-need-heading">Show your screen</h2>
+      <h2 id="entry-need-heading" class="entry-who">I need help</h2>
       <p class="entry-need-text">Download the sharer, start it and pass the code to the person helping you.</p>
       <div class="entry-dl">
         <a id="hero-sharer-cta" class="btn-primary" href="/en/download/" aria-label="Download the sharer for Windows">
@@ -449,8 +428,27 @@
         </a>
         <a class="btn-secondary" href="/en/download/#linux">For Linux</a>
       </div>
-      <p class="entry-version">Version 0.8.3 · Windows 10/11 · Debian, Ubuntu, Fedora</p>
+      <p class="entry-version">Version 0.8.3 for Windows 10/11, Debian, Ubuntu and Fedora</p>
     </aside>
+      <!-- gh #38 — sekundärer CTA für Account / Unattended Access.
+           Bleibt unter dem Code-Input damit der Ad-hoc-Flow (Code
+           tippen → Verbinden) der primäre Pfad bleibt. -->
+      <section id="account-cta" class="account-cta" aria-labelledby="account-cta-heading">
+        <h2 id="account-cta-heading" class="account-cta-heading">Using it regularly?</h2>
+        <p class="account-cta-text">
+          Create an account and pair your own devices once — after
+          that you connect any time with a fixed device ID and device
+          password, without anyone having to click on the device.
+        </p>
+        <div class="account-cta-actions">
+          <a href="/dashboard/login" class="account-cta-btn account-cta-btn-secondary">
+            Log in
+          </a>
+          <a href="/dashboard/signup" class="account-cta-btn account-cta-btn-primary">
+            Create account
+          </a>
+        </div>
+      </section>
     </div><!-- /.entry -->
     </div><!-- /.hero -->
 
@@ -458,50 +456,58 @@
          Card. Bewusst außerhalb von #app damit sie ihre eigene,
          breitere max-width bekommen und das Card kompakt bleibt. -->
     <div class="landing-sections">
-      <figure class="flow">
-        <svg viewBox="0 0 900 230" role="img" aria-label="Flow: pass on the code, type the code, request with country of origin, allow the connection, pick a screen, picture runs — directly or through the relay in Germany.">
-          <path class="flow-pin" d="M268 0 L310 80"/>
-          <circle class="flow-dot" cx="310" cy="80" r="3.5"/>
-          <polygon class="flow-step flow-step--lead" points="40,80 190,80 214,128 64,128"/>
-          <text x="127" y="109" text-anchor="middle">Pass on the code</text>
-          <polygon class="flow-step flow-step--active" points="190,80 380,80 404,128 214,128"/>
-          <text x="297" y="109" text-anchor="middle">Type the code</text>
-          <polygon class="flow-step" points="216,132 404,132 424,172 236,172"/>
-          <text x="320" y="157" text-anchor="middle" class="flow-dim">Request with country</text>
-          <polygon class="flow-step flow-step--next" points="440,132 640,132 620,172 420,172"/>
-          <text x="530" y="157" text-anchor="middle" class="flow-dim">Allow connection</text>
-          <polygon class="flow-step flow-step--next" points="560,80 760,80 736,128 536,128"/>
-          <text x="648" y="109" text-anchor="middle" class="flow-dim">Pick a screen</text>
-          <polygon class="flow-step flow-step--next" points="760,80 880,80 856,128 736,128"/>
-          <text x="808" y="109" text-anchor="middle" class="flow-dim">Picture runs</text>
-          <polygon class="flow-step" points="300,176 600,176 580,216 320,216"/>
-          <text x="450" y="201" text-anchor="middle" class="flow-dim">Directly or through the relay in Germany</text>
+      <section class="how" aria-labelledby="how-heading">
+        <figure class="flow">
+        <svg viewBox="0 0 640 400" role="img" aria-label="Left: the shared screen with the code 482-913-657 and an Allow connection button. Right: the same screen in the helper’s browser.">
+          <rect class="flow-screen" x="1" y="1" width="430" height="290" rx="14"/>
+          <rect class="flow-ground" x="16" y="16" width="400" height="260" rx="6"/>
+          <rect class="flow-window" x="52" y="34" width="300" height="146" rx="10"/>
+          <text class="flow-code" x="202" y="86" text-anchor="middle">482-913-657</text>
+          <rect class="flow-allow" x="122" y="110" width="160" height="38" rx="7"/>
+          <text class="flow-allow-text" x="202" y="134" text-anchor="middle">Allow connection</text>
+          <rect class="flow-screen" x="272" y="156" width="367" height="243" rx="12"/>
+          <path class="flow-bar" d="M273 192v-23a12 12 0 0 1 12-12h341a12 12 0 0 1 12 12v23z"/>
+          <text class="flow-url" x="292" y="180">auffi.app</text>
+          <rect class="flow-ground" x="292" y="208" width="327" height="172" rx="5"/>
+          <rect class="flow-window" x="322" y="230" width="222" height="118" rx="8"/>
+          <text class="flow-code flow-code--small" x="433" y="274" text-anchor="middle">482-913-657</text>
+          <rect class="flow-allow" x="381" y="296" width="104" height="26" rx="5"/>
+          <path class="flow-pointer" d="M470 304l0 32 8-7 6 13 7-3-6-13 11-1z"/>
         </svg>
-        <figcaption class="flow-caption">Whoever shares their screen confirms every connection. After that the picture runs directly between both computers, DTLS-SRTP encrypted.</figcaption>
-      </figure>
+        </figure>
+        <div>
+          <h2 id="how-heading">How a session works</h2>
+          <ol class="how-steps">
+            <li><span><strong>Pass on the code</strong> Whoever needs help starts the sharer and reads the code out over the phone.</span></li>
+            <li><span><strong>Type the code</strong> The helper enters it here in the browser.</span></li>
+            <li><span><strong>Allow the connection</strong> The picture only starts after this confirmation and picking a screen.</span></li>
+          </ol>
+          <p class="how-note">The picture runs directly between both computers or, if a firewall prevents that, through our relay in Germany. It is encrypted either way.</p>
+        </div>
+      </section>
 
       <section class="why trust-section" aria-labelledby="trust-heading">
         <div class="why-intro">
-          <h2 id="trust-heading">Why <span class="hl">Auffi</span>?</h2>
-          <p class="trust-compare-link">
-            Switching from TeamViewer, AnyDesk &amp; co.?
-            <a href="/en/compare/">Remote support software compared: 8 tools →</a>
-          </p>
-          <p class="trust-compare-link">
-            Read more:
-            <a href="/en/screen-sharing-without-install/">Screen sharing without installation</a>
-            · <a href="/en/open-source-remote-support/">Open source remote support</a>
-            · <a href="/en/free-remote-support/">Free remote support</a>
-          </p>
-          <p class="trust-compare-link">
-            Head-to-head:
-            <a href="/en/compare/rustdesk/">RustDesk alternative</a>
-            · <a href="/en/compare/anydesk/">AnyDesk alternative</a>
-            · <a href="/en/compare/quick-assist/">Quick Assist alternative</a>
-          </p>
+          <h2 id="trust-heading">Why Auffi?</h2>
+          <p class="why-links-title">Switching from TeamViewer, AnyDesk &amp; co.?</p>
+          <ul class="why-links">
+            <li><a href="/en/compare/">Remote support software compared: 8 tools</a></li>
+          </ul>
+          <p class="why-links-title">Read more</p>
+          <ul class="why-links">
+            <li><a href="/en/screen-sharing-without-install/">Screen sharing without installation</a></li>
+            <li><a href="/en/open-source-remote-support/">Open source remote support</a></li>
+            <li><a href="/en/free-remote-support/">Free remote support</a></li>
+          </ul>
+          <p class="why-links-title">Head-to-head</p>
+          <ul class="why-links">
+            <li><a href="/en/compare/rustdesk/">RustDesk alternative</a></li>
+            <li><a href="/en/compare/anydesk/">AnyDesk alternative</a></li>
+            <li><a href="/en/compare/quick-assist/">Quick Assist alternative</a></li>
+          </ul>
         </div>
+        <div class="why-facts">
           <article class="why-fact">
-            <p class="why-value">DTLS-SRTP</p>
             <h3 class="why-title">End-to-end encrypted</h3>
             <p class="why-body">WebRTC with DTLS-SRTP. The server only brokers the
               initial handshake — screen content, input and
@@ -510,31 +516,29 @@
               relay forward the still-encrypted packets.</p>
           </article>
           <article class="why-fact">
-            <p class="why-value">Frankfurt</p>
             <h3 class="why-title">Servers in Germany</h3>
             <p class="why-body">Hosted on an IONOS VPS in Frankfurt. GDPR-compliant, no
               US cloud, no third-party trackers, no Google
               Fonts.</p>
           </article>
           <article class="why-fact">
-            <p class="why-value">AGPL-3.0</p>
             <h3 class="why-title">Open source (AGPL-3.0)</h3>
             <p class="why-body">Full source code on GitHub. Self-host,
               audit or fork it — backend, viewer and sharer
               are all documented.</p>
           </article>
           <article class="why-fact">
-            <p class="why-value">9 digits</p>
             <h3 class="why-title">No account needed</h3>
             <p class="why-body">9-digit code, connect, done. An account is only for
               unattended access — that is, when you regularly
               connect to the same devices.</p>
           </article>
+        </div>
       </section>
 
       <section class="support" aria-labelledby="support-heading">
         <div>
-          <h2 id="support-heading">Auffi is <span class="hl">free</span> and ad-free</h2>
+          <h2 id="support-heading">Auffi is free and ad-free</h2>
           <p>One developer pays for the server, relay and domain. If Auffi helped you, the project appreciates a coffee.</p>
         </div>
         <div class="support-btns">
@@ -571,6 +575,10 @@
               <a href="/en/download/">To the download</a>.
             </p>
           </li>
+        </ul>
+        <details class="news-older">
+          <summary>Older news</summary>
+          <ul class="news-list">
           <li class="news-item">
             <time class="news-date" datetime="2026-05-14">May 14, 2026</time>
             <h3 class="news-title">Sharer download for Windows</h3>
@@ -608,7 +616,8 @@
               running unchanged.
             </p>
           </li>
-        </ul>
+          </ul>
+        </details>
       </section>
 
       <!-- Download-Sektion: Sharer für Windows. Beide Varianten laufen über
@@ -632,10 +641,10 @@
         </p>
 
         <ul class="download-features">
-          <li><strong>No installation</strong> — double-click the file and it runs.</li>
-          <li><strong>No data with us</strong> — no account needed, screen data flows directly P2P.</li>
-          <li><strong>GDPR-compliant</strong> — servers in Germany, no third-party trackers, no IPs in plaintext.</li>
-          <li><strong>Open source (AGPL-3.0)</strong> — source code on GitHub, auditable.</li>
+          <li><strong>No installation</strong> Double-click the file and it runs.</li>
+          <li><strong>No data with us</strong> No account needed, screen data flows directly P2P.</li>
+          <li><strong>GDPR-compliant</strong> Servers in Germany, no third-party trackers, no IPs in plaintext.</li>
+          <li><strong>Open source (AGPL-3.0)</strong> Source code on GitHub, auditable.</li>
         </ul>
 
         <div class="download-buttons">
@@ -748,15 +757,10 @@
       </span>
       <span class="legal-links">
         <a href="/impressum/">Impressum</a>
-        ·
         <a href="/datenschutz/">Datenschutz</a>
-        ·
         <a href="https://github.com/phash/auffi" target="_blank" rel="noopener noreferrer">GitHub</a>
-        ·
         <a href="https://github.com/phash/auffi/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">AGPL-3.0</a>
-        ·
         <a href="https://syncvault.mr-development.de/" target="_blank" rel="noopener">SyncVault – backup for Windows</a>
-        ·
         <button type="button" class="site-footer__report" data-auffi-report>Report a problem</button>
       </span>
       <span class="footer-donate">

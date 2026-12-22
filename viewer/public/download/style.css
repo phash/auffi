@@ -37,17 +37,12 @@ body { line-height: 1.5; }
 .container a { color: var(--accent-text); }
 .container a:hover { color: var(--accent-text); }
 
-.platform-heading {
-  margin: 2rem 0 0.75rem;
-  font-size: 0.75rem;
+.container h3.platform-heading {
+  margin: 2.5rem 0 0.75rem;
+  font-size: 1.25rem;
   font-weight: 500;
-  color: var(--muted);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 0.375rem;
 }
-.platform-heading:first-of-type { margin-top: 0; }
+.container h3.platform-heading:first-of-type { margin-top: 0; }
 
 .download-meta { flex: 1; min-width: 240px; }
 .download-meta p {
@@ -69,16 +64,17 @@ body { line-height: 1.5; }
   letter-spacing: 0.02em;
 }
 /* Selector intentionally specific (`.container a.download-btn`) so it beats
-   the generic `.container a` link colour; the gradient look itself comes
+   the generic `.container a` link colour; the button look itself comes
    from .download-btn in topbar-footer.css. */
 .container a.download-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 11rem;
-  color: var(--on-accent);
+  color: var(--on-action);
   font-size: 0.9375rem;
 }
+.container .download-item:not(:first-child) a.download-btn { color: var(--fg); }
 .hint {
   margin-top: 1rem;
   font-size: 0.875rem;
@@ -87,9 +83,7 @@ body { line-height: 1.5; }
 
 .release-list {
   margin: 0;
-  padding-left: 1.25rem;
-  display: grid;
-  gap: 0.625rem;
+  padding-left: 1.125rem;
 }
 .release-list li {
   font-size: 0.9375rem;
@@ -98,15 +92,13 @@ body { line-height: 1.5; }
 
 .trust-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
-  margin-top: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem 2rem;
+  margin-top: 1.5rem;
 }
 .trust-grid article {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1rem 1.125rem;
+  border-top: 1px solid var(--line);
+  padding: 1rem 0 0;
 }
 .trust-grid article h3 {
   margin: 0 0 0.375rem;
@@ -114,10 +106,13 @@ body { line-height: 1.5; }
 }
 .trust-grid article p {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   color: var(--muted);
   line-height: 1.55;
 }
+
+.older-releases { margin-top: 1.75rem; }
+.older-releases > summary { cursor: pointer; font-weight: 600; color: var(--accent-text); }
 
 /* Fallback to the previous release.
  *

@@ -1,7 +1,7 @@
 @import url("/site-chrome.css");
 
 /* ============================================================
- * AUFFI · STATIC PAGES · DARK ENGINEERING
+ * AUFFI · STATIC PAGES · CONTENT
  * ============================================================
  * Loaded by every static page after /tokens.css. Chrome (fonts, ground,
  * topbar, footer, shared components) lives in /site-chrome.css; this file
@@ -13,8 +13,9 @@ body {
   font-size: 1rem;
   margin: 0;
   min-height: 100vh;
-  padding-top: calc(var(--topbar-height) + 1.5rem);
-  padding-bottom: calc(var(--footer-height) + 2rem);
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(var(--topbar-height) + 2rem);
   line-height: 1.6;
 }
 
@@ -24,8 +25,9 @@ body {
    hairline section rules.
    ============================================================ */
 main.container {
+  width: 100%;
   max-width: 56rem;
-  margin: 0 auto;
+  margin: 0 auto 4rem;
   padding: 0 1.5rem;
 }
 
@@ -35,19 +37,9 @@ h1, h2, h3 {
   margin: 0;
   text-wrap: balance;
 }
-h1 { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 300; line-height: 1.15; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
-h2 { font-size: 1.375rem; font-weight: 400; line-height: 1.3; letter-spacing: -0.01em; margin-top: 2.25rem; margin-bottom: 0.625rem; }
+h1 { font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
+h2 { font-size: 1.5rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; margin-top: 2.25rem; margin-bottom: 0.625rem; }
 h3 { font-size: 1rem; font-weight: 600; margin-top: 1.25rem; margin-bottom: 0.375rem; color: var(--fg); }
-h3.platform-heading {
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  border-top: 1px solid var(--line);
-  padding-top: 0.875rem;
-  margin-top: 2rem;
-}
 
 p, li { font-size: 1rem; color: var(--fg); line-height: 1.65; }
 p { margin: 0 0 0.875rem; }
@@ -55,8 +47,6 @@ p.lead { font-size: 1.0625rem; color: var(--muted); }
 p.hint {
   font-size: 0.875rem;
   color: var(--muted);
-  border-left: 2px solid var(--mint);
-  padding: 0.5rem 0.875rem;
   margin: 1.25rem 0;
 }
 
@@ -121,8 +111,7 @@ section:first-of-type { border-top: none; padding-top: 0; }
   line-height: 1.5;
 }
 .download-meta .size {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .download-btn {
@@ -130,38 +119,44 @@ section:first-of-type { border-top: none; padding-top: 0; }
   padding: 0.625rem 1.125rem;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--grad-accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
   align-self: center;
   transition: filter 120ms ease;
 }
+/* One filled button per platform list: the package most people need. */
+.download-item:not(:first-child) .download-btn {
+  background: transparent;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.download-item:not(:first-child) .download-btn:hover { background: var(--panel); }
 .download-btn:hover { filter: brightness(1.06); border-bottom: none; }
 .download-btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .download-count {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
   margin-top: 0.375rem;
 }
 
-.release-list { list-style: none; margin: 0; padding: 0; }
+.release-list { margin: 0; padding: 0 0 0 1.125rem; }
+.release-list li::marker { color: var(--muted); }
 .release-list li {
-  padding: 0.375rem 0 0.375rem 1.25rem;
-  border-left: 2px solid var(--mint);
-  margin-bottom: 0.625rem;
+  padding: 0;
+  margin-bottom: 0.5rem;
   font-size: 0.9375rem;
 }
 
 .release-notes h3 {
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--fg);
-  margin-top: 1.5rem;
-  margin-bottom: 0.625rem;
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
 }
 
 @media (max-width: 580px) {

@@ -14,7 +14,7 @@ import { friendlyAuthError } from "./login.js";
 
 export const renderReset: RouteRenderer = (root: HTMLElement, ctx: RouteContext) => {
   const card = document.createElement("section");
-  card.className = "card";
+  card.className = "card card--auth";
 
   const h1 = document.createElement("h1");
   h1.textContent = "Neues Passwort setzen";

@@ -1,7 +1,7 @@
 @import "../../design/tokens.css";
 
 /* ============================================================
- * AUFFI · SHARER WEBVIEW · DARK ENGINEERING
+ * AUFFI · SHARER WEBVIEW · DESKTOP APP
  * ============================================================
  * Imported by main.ts; Vite bundles it with design/tokens.css (shared with
  * the website, viewer app and dashboard). Fonts are self-hosted under
@@ -41,15 +41,9 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* Ground as on the website: hairline grid + green glow at the foot. */
 body {
   font-family: var(--font-sans);
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(120% 50% at 50% 115%, var(--glow), transparent 60%),
-    linear-gradient(var(--line-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
-  background-size: 100% 100%, 80px 80px, 80px 80px;
+  background: var(--bg);
   color: var(--fg);
   min-height: 100dvh;
   display: flex;
@@ -96,10 +90,7 @@ body {
 
 .tabs {
   display: flex;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--panel);
+  gap: 0.125rem;
 }
 
 .tab-btn {
@@ -107,16 +98,14 @@ body {
   font-size: 0.8125rem;
   font-weight: 500;
   padding: 0.3125rem 0.75rem;
-  min-height: 30px;
+  min-height: 34px;
   background: transparent;
   color: var(--muted);
   border: 0;
-  border-right: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
 }
-.tab-btn:last-child { border-right: 0; }
 
 .tab-btn:hover {
   background: var(--panel-2);
@@ -135,7 +124,7 @@ body {
 
 /* ── Panel visibility ── */
 .panel { display: none; width: 100%; }
-.panel.active { display: flex; flex-direction: column; gap: 1.25rem; }
+.panel.active { display: flex; flex-direction: column; gap: 1rem; }
 
 /* ── Card ── */
 .card {
@@ -152,28 +141,19 @@ body {
    starts (see showStreamingActions / hideStreamingActions in
    main.ts) — a 3-step recap is noise once a session is live. */
 .howto-card {
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 1rem 1.125rem;
+  padding: 0.75rem 1.5rem 0;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.75rem;
 }
 .howto-card.hidden { display: none; }
 
 .howto-title {
-  font-size: 0.6875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
+  color: var(--fg);
 }
-.howto-title svg { flex-shrink: 0; opacity: 0.65; }
 
 .howto-steps {
   list-style: none;
@@ -185,27 +165,17 @@ body {
 }
 
 .howto-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.625rem;
-  font-size: 0.8125rem;
-  color: var(--fg);
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  font-size: 0.9375rem;
   line-height: 1.45;
+  color: var(--muted);
 }
 
 .howto-step-num {
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 50%;
-  background: var(--grad-accent);
-  color: var(--on-accent);
-  font-size: 0.6875rem;
   font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0.0625rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
 }
 
 .howto-step strong {
@@ -215,31 +185,21 @@ body {
 
 /* ── Code display ── */
 .code-label {
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin-bottom: 0.5rem;
-}
-
-.code-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: nowrap;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--fg);
 }
 
 #code {
   font-family: var(--font-mono);
-  font-size: 1.875rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-size: 2.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--fg);
   user-select: all;
-  flex: 1 1 auto;
   line-height: 1.2;
-  min-width: 0;
+  margin-top: 0.75rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: clip;
@@ -249,68 +209,48 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 0.75rem;
+  margin-top: 1rem;
 }
 
-#code.placeholder {
-  color: var(--muted);
-  letter-spacing: 0.1em;
-}
+#code.placeholder { color: var(--muted); }
 
 .code-hint {
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   color: var(--muted);
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
   line-height: 1.45;
 }
 
 .code-expiry {
   font-size: 0.8125rem;
   color: var(--muted);
-  margin-top: 0.375rem;
-  line-height: 1.45;
-  min-height: 1.2em;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 .code-expiry.expiring { color: var(--warn); }
 .code-expiry.expired { color: var(--error); font-weight: 600; }
 #code.expired { color: var(--muted); text-decoration: line-through; opacity: 0.55; }
 
-#copy-btn {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  padding: 0.375rem 0.875rem;
-  min-height: 32px;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
-  flex-shrink: 0;
-}
-
-#copy-btn:hover { background: var(--panel-2); color: var(--fg); }
-#copy-btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-
+#copy-btn,
 #new-code-btn {
   font-family: var(--font-sans);
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding: 0.3125rem 0.75rem;
-  min-height: 28px;
-  background: transparent;
-  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  min-height: 38px;
+  background: var(--panel-2);
+  color: var(--fg);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
+  transition: border-color 150ms ease;
   flex-shrink: 0;
-  display: none;
 }
-
-#new-code-btn.visible { display: inline-flex; align-items: center; gap: 0.3rem; }
-#new-code-btn:hover { background: var(--panel-2); color: var(--fg); }
+#new-code-btn { display: none; }
+#new-code-btn.visible { display: inline-flex; align-items: center; gap: 0.375rem; }
+#copy-btn:hover,
+#new-code-btn:hover { border-color: var(--muted); }
+#copy-btn:focus-visible,
 #new-code-btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
 /* ── Status pill ── */
@@ -366,8 +306,8 @@ body {
    survives strict CSP `style-src-attr` restrictions in WebView2 —
    see the CSP in tauri.conf.json. */
 .divider-section {
-  margin-top: 2.5rem;
-  margin-bottom: 1.75rem;
+  margin-top: 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
 /* ── Confirm dialog ── */
@@ -380,7 +320,13 @@ body {
 #stop-confirm.visible,
 #peer-remove-confirm.visible { display: flex; }
 
-.confirm-header { font-size: 0.875rem; font-weight: 500; color: var(--fg); }
+#confirm,
+#file-offer-dialog,
+#stop-confirm,
+#monitor-select,
+#streaming-actions { margin-top: 1.25rem; }
+
+.confirm-header { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); }
 #confirm-text,
 #file-offer-text { font-size: 0.875rem; color: var(--muted); word-break: break-word; }
 
@@ -486,6 +432,7 @@ body {
   padding: 0.5rem;
   font-size: 1rem;
 }
+#unattended-mode-select { font-family: var(--font-sans); padding: 0.4375rem 0.5rem; }
 #unattended-pair-code { font-family: var(--font-mono, monospace); }
 /* Room for the 2.25rem eye-toggle button the wrapper places inside the
    right edge. Declared on the id (not on `.password-wrap input`) because
@@ -530,13 +477,12 @@ body {
 .btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
 .btn-primary {
-  background: var(--grad-accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
   flex: 1;
 }
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.06);
-  transform: translateY(-1px);
 }
 .btn-primary:active:not(:disabled) { transform: translateY(1px); }
 
@@ -570,11 +516,9 @@ body {
 #monitor-select.visible { display: flex; }
 
 .monitor-label-heading {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--fg);
 }
 
 #monitor-list { display: flex; flex-direction: column; gap: 0.375rem; }
@@ -596,7 +540,6 @@ body {
 #monitor-list label.monitor-card:has(input:checked) {
   border-color: var(--mint);
   background: color-mix(in srgb, var(--mint) 7%, var(--panel));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint) 14%, transparent);
 }
 
 .monitor-card-text {
@@ -650,8 +593,8 @@ body {
   padding: 0.375rem 0.875rem;
   border-radius: var(--radius-sm);
   border: none;
-  background: var(--grad-accent);
-  color: var(--on-accent);
+  background: var(--action);
+  color: var(--on-action);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -731,6 +674,7 @@ body {
 }
 
 .about-link {
+  font-family: var(--font-sans);
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--accent-text);
@@ -794,11 +738,9 @@ body {
 
 /* ── Settings page ── */
 .settings-section-title {
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--fg);
   margin-bottom: 0.625rem;
 }
 
@@ -849,7 +791,6 @@ body {
   font-size: 0.8125rem;
   color: var(--muted);
   padding: 0.5rem 0;
-  font-style: italic;
   list-style: none;
 }
 
@@ -857,6 +798,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   padding: 0.5rem 0;
 }
 
@@ -866,7 +808,8 @@ body {
 }
 
 .settings-toggle-desc {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
   color: var(--muted);
   margin-top: 0.125rem;
 }

@@ -54,13 +54,13 @@ describe.each(PAGES)("start page $file", ({ file, download, donate }) => {
     expect(doc.querySelector(".hero-alt-cta")).toBeNull();
   });
 
-  it("shows the flow diagram as one labelled image", () => {
+  it("shows the session illustration as one labelled image", () => {
     const svg = doc.querySelector("figure.flow svg");
     expect(svg?.getAttribute("role")).toBe("img");
     expect(norm(svg?.getAttribute("aria-label")).length).toBeGreaterThan(10);
   });
 
-  it("keeps the why-bento with the cross links", () => {
+  it("keeps the four facts and the cross links", () => {
     const why = doc.querySelector("section.why");
     expect(why).not.toBeNull();
     expect(why!.querySelectorAll(".why-fact").length).toBe(4);
@@ -78,7 +78,7 @@ describe.each(PAGES)("start page $file", ({ file, download, donate }) => {
     expect(html).not.toMatch(/&lt;\s*10 (Sekunden|seconds)|<\s*10 (Sekunden|seconds)/);
   });
 
-  it("the flow, bento and strip sit inside the landing sections that hide while streaming", () => {
+  it("the illustration, facts and strip sit inside the landing sections that hide while streaming", () => {
     for (const sel of ["figure.flow", "section.why", "section.support"])
       expect(doc.querySelector(`.landing-sections ${sel}`), sel).not.toBeNull();
   });
@@ -87,6 +87,7 @@ describe.each(PAGES)("start page $file", ({ file, download, donate }) => {
 describe("start page CSS while a stream runs", () => {
   it("hides the download half of the entry box and the landing sections", () => {
     expect(CSS).toMatch(/body\.streaming \.entry-need\s*{\s*display:\s*none/);
+    expect(CSS).toMatch(/body\.streaming \.account-cta\s*{\s*display:\s*none/);
     expect(CSS).toMatch(/body\.streaming \.landing-sections\s*{\s*display:\s*none/);
   });
 });

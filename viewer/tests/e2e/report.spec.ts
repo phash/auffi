@@ -84,20 +84,20 @@ test("a failed connect offers the error link; the report carries error and log",
 });
 
 for (const width of [760, 820, 900, 960]) {
-  test(`footer stays inside its band at ${width}px`, async ({ page }) => {
+  test(`footer fits and follows the content at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const m = await page.evaluate(() => {
       const footer = document.getElementById("site-footer")!;
       return {
         overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        height: footer.getBoundingClientRect().height,
-        band: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--footer-height")),
+        gap: footer.getBoundingClientRect().top
+          - document.querySelector(".landing-sections")!.getBoundingClientRect().bottom,
         scroll: footer.scrollWidth - footer.clientWidth,
       };
     });
     expect(m.overflowX).toBeLessThanOrEqual(0);
     expect(m.scroll).toBeLessThanOrEqual(0);
-    expect(m.height).toBeLessThanOrEqual(m.band + 1);
+    expect(m.gap).toBeGreaterThanOrEqual(0);
   });
 }

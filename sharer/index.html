@@ -35,23 +35,21 @@
     <div id="panel-main" class="panel active" role="tabpanel" aria-labelledby="tab-main">
       <div class="card">
         <p class="code-label">Dein Code</p>
-        <div class="code-row">
-          <div id="code" class="placeholder" aria-label="Verbindungscode">— — —</div>
-          <button id="copy-btn" type="button" aria-label="Code kopieren">Kopieren</button>
-        </div>
+        <div id="code" class="placeholder" aria-label="Verbindungscode">— — —</div>
         <p class="code-hint" id="code-hint">
           Gib diesen Code dem Helfer am Telefon weiter.
         </p>
-        <!-- No aria-live: a per-second countdown would spam screen readers.
-             Expiry is announced via the #status region instead. -->
-        <div class="code-expiry" id="code-expiry"></div>
         <div class="code-actions">
+          <button id="copy-btn" type="button" aria-label="Code kopieren">Kopieren</button>
           <button id="new-code-btn" type="button" aria-label="Neuen Code generieren">
             <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M13.5 8a5.5 5.5 0 1 1-1.325-3.566L14 3v4h-4l1.698-1.698A4 4 0 1 0 12 8h1.5z"/>
             </svg>
             Neuer Code
           </button>
+          <!-- No aria-live: a per-second countdown would spam screen readers.
+               Expiry is announced via the #status region instead. -->
+          <div class="code-expiry" id="code-expiry"></div>
         </div>
 
         <div class="divider divider-section"></div>
@@ -144,16 +142,11 @@
       </div>
 
       <aside class="howto-card" id="howto-card" aria-label="Anleitung">
-        <p class="howto-title">
-          <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/>
-          </svg>
-          So geht's
-        </p>
+        <p class="howto-title">So geht's</p>
         <ol class="howto-steps">
           <li class="howto-step">
             <span class="howto-step-num">1</span>
-            <span><strong>Code</strong> an deinen Helfer durchgeben — Telefon, Chat oder vorlesen.</span>
+            <span><strong>Code</strong> an deinen Helfer durchgeben, am Telefon oder per Chat.</span>
           </li>
           <li class="howto-step">
             <span class="howto-step-num">2</span>
@@ -161,7 +154,7 @@
           </li>
           <li class="howto-step">
             <span class="howto-step-num">3</span>
-            <span>Du bestätigst die Anfrage und wählst den Bildschirm — fertig.</span>
+            <span>Du bestätigst die Anfrage und wählst den Bildschirm.</span>
           </li>
         </ol>
       </aside>
