@@ -7,6 +7,30 @@ Projekt nutzt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.8.4] — 2026-12-22
+
+Neue Optik für App, Website und Dashboard. An Verbindung und Protokoll ändert
+sich nichts.
+
+### Geändert
+
+- **Sharer:** der Code ist deutlich größer, „Kopieren“, „Neuer Code“ und die
+  Restzeit stehen direkt darunter, die Anleitung ist kürzer. Die Option für den
+  großen Code wächst entsprechend mit.
+- **Website:** linksbündige Startseite mit großem Code-Feld und einer
+  Illustration mit drei Schritten; ältere Meldungen und Versionshinweise sind
+  eingeklappt.
+- **Dashboard:** schmale Formulare mit gleichmäßigen Abständen.
+- Linienraster, Leuchteffekte, Verläufe und Beschriftungen in Großbuchstaben
+  sind überall entfallen.
+
+### Behoben
+
+- Der Footer verdeckte auf schmalen Bildschirmen Inhalt; er steht jetzt am
+  Seitenende.
+- „Einloggen“ war unter 380 px Breite ein leerer Knopf.
+- Die 404-Seite lief seitlich über.
+
 ## [0.8.3] — 2026-12-20
 
 Wartungsversion: Sicherheits- und Patch-Updates. An Verbindung und Protokoll
@@ -687,6 +711,10 @@ Bündelt die Ergebnisse eines Security- und UX-Reviews.
   Per-Account-Lockout, HMAC-ephemerale TURN-Credentials. Vollständiger
   Audit: [docs/security-review-2026-05.md](docs/security-review-2026-05.md).
 
+[0.8.4]: https://github.com/phash/auffi/releases/tag/v0.8.4
+[0.8.3]: https://github.com/phash/auffi/releases/tag/v0.8.3
+[0.8.2]: https://github.com/phash/auffi/releases/tag/v0.8.2
+[0.8.0]: https://github.com/phash/auffi/releases/tag/v0.8.0
 [0.7.6]: https://github.com/phash/auffi/releases/tag/v0.7.6
 [0.7.5]: https://github.com/phash/auffi/releases/tag/v0.7.5
 [0.7.4]: https://github.com/phash/auffi/releases/tag/v0.7.4

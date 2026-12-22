@@ -14,6 +14,14 @@ import type { Db } from "../db.js";
  * GET endpoint returns whatever rows exist for the listed names.
  */
 export const KNOWN_ASSETS: ReadonlySet<string> = new Set([
+  // 0.8.4 — released 2026-12-22. Plainer look of the sharer window; no
+  // change to connection or protocol.
+  "Auffi_0.8.4_amd64.deb",
+  "Auffi-0.8.4-1.x86_64.rpm",
+  "Auffi_0.8.4_amd64.AppImage",
+  "Auffi_0.8.4_x64-setup.exe",
+  "Auffi_0.8.4_x64_en-US.msi",
+  "Auffi_0.8.4_x64_portable.exe",
   // 0.8.3 — released 2026-12-20. rustls on the aws-lc-rs provider
   // (post-quantum key exchange) and Dependabot patch updates.
   "Auffi_0.8.3_amd64.deb",
