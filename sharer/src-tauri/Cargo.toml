@@ -11,10 +11,10 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "=2.8.1", features = [] }
-cc = "=1.14.0"
+cc = "=1.15.0"
 
 [dependencies]
-tauri = { version = "=2.13.0", features = ["tray-icon"] }
+tauri = { version = "=2.13.1", features = ["tray-icon"] }
 tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "signal"] }
 # The `rustls-tls-native-roots` feature is kept for the Connector type and the
 # rustls-native-certs dependency, but we do NOT use its default connector: it
@@ -134,7 +134,7 @@ windows = { version = "=0.62.2", features = [
 
 [target.'cfg(unix)'.dependencies]
 # O_NOFOLLOW for the diagnostic log open on the world-writable Unix temp dir.
-libc = "=0.2.191"
+libc = "=0.2.192"
 
 [target.'cfg(windows)'.build-dependencies]
 vcpkg = "=0.2.15"
@@ -142,7 +142,7 @@ vcpkg = "=0.2.15"
 [dev-dependencies]
 # The `test` feature adds tauri's MockRuntime so the unattended forwarder
 # loop runs against a mock app in unit tests. Same pin as the main dep.
-tauri = { version = "=2.13.0", features = ["tray-icon", "test"] }
+tauri = { version = "=2.13.1", features = ["tray-icon", "test"] }
 tempfile = "=3.27.0"
 # In-process HTTP server for testing reqwest-based clients without
 # spinning up the real backend. Used by account.rs tests for the
