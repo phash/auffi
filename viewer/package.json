@@ -23,14 +23,14 @@
     "report-ui:check": "tsx scripts/sync-report-ui.ts --check"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/jsdom": "30.0.0",
     "@types/node": "22.20.8",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.3.0",
     "tsx": "4.23.16",
-    "typescript": "7.0.2",
-    "vite": "8.4.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   }
 }
