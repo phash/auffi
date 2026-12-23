@@ -126,7 +126,7 @@ gstreamer-video = "=0.24.5"
 xcap = { version = "=0.9.10", features = ["wgc"] }
 # COM apartment init for the WGC capture thread (fixes E_NOINTERFACE from
 # video_recorder) + GDI BitBlt for the RDP/GPU-less fallback capture path.
-windows = { version = "=0.62.2", features = [
+windows = { version = "=0.101.0", features = [
     "Win32_System_Com",
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
