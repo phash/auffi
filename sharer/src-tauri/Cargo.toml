@@ -11,11 +11,11 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "=2.8.1", features = [] }
-cc = "=1.14.0"
+cc = "=1.16.0"
 
 [dependencies]
-tauri = { version = "=2.13.0", features = ["tray-icon"] }
-tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "signal"] }
+tauri = { version = "=2.13.1", features = ["tray-icon"] }
+tokio = { version = "=1.55.0", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util", "signal"] }
 # The `rustls-tls-native-roots` feature is kept for the Connector type and the
 # rustls-native-certs dependency, but we do NOT use its default connector: it
 # trusts the OS store alone, which on Windows is populated lazily and left the
@@ -31,8 +31,8 @@ futures-util = "=0.3.34"
 # the rtp packetizer, the rtcp feedback types and the mDNS mode, which webrtc
 # does not re-export; it must stay on webrtc's exact version.
 webrtc = "=0.21.3"
-rtc = { version = "=0.21.3", default-features = false }
-async-trait = "=0.1.92"
+rtc = { version = "=0.21.5", default-features = false }
+async-trait = "=0.1.95"
 rand = "=0.10.5"
 enigo = "=0.6.1"
 log = "=0.4.35"
@@ -51,7 +51,7 @@ reqwest = { version = "=0.13.5", default-features = false, features = ["rustls",
 # The version is pinned to the same release the rest of the graph
 # resolves to (see Cargo.lock).
 rustls = { version = "=0.23.49", default-features = false, features = ["aws_lc_rs"] }
-uuid = { version = "=1.29.3", features = ["v4"] }
+uuid = { version = "=1.30.0", features = ["v4"] }
 tauri-plugin-store = "=2.5.1"
 # Opens the diagnostic log (Rust side) and the About/update links (webview).
 # Unlike the shell plugin's `open`, it enforces the capability's URL scope.
@@ -134,7 +134,7 @@ windows = { version = "=0.62.2", features = [
 
 [target.'cfg(unix)'.dependencies]
 # O_NOFOLLOW for the diagnostic log open on the world-writable Unix temp dir.
-libc = "=0.2.191"
+libc = "=0.2.192"
 
 [target.'cfg(windows)'.build-dependencies]
 vcpkg = "=0.2.15"
@@ -142,7 +142,7 @@ vcpkg = "=0.2.15"
 [dev-dependencies]
 # The `test` feature adds tauri's MockRuntime so the unattended forwarder
 # loop runs against a mock app in unit tests. Same pin as the main dep.
-tauri = { version = "=2.13.0", features = ["tray-icon", "test"] }
+tauri = { version = "=2.13.1", features = ["tray-icon", "test"] }
 tempfile = "=3.27.0"
 # In-process HTTP server for testing reqwest-based clients without
 # spinning up the real backend. Used by account.rs tests for the
